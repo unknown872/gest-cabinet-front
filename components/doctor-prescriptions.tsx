@@ -467,121 +467,131 @@ export function DoctorPrescriptions({
         }
     }
 
-    if (isLoading) {
-        return (
-            <div className="space-y-4" aria-busy="true" aria-label="Chargement de la prescription">
-                <Skeleton className="h-20" />
-                <Skeleton className="h-96" />
-            </div>
-        )
-    }
-
-    if (loadError) {
-        return (
-            <Alert>
-                <p>{loadError}</p>
-                <Button variant="outline" className="mt-3" onClick={() => void loadInitialData()}>
-                    Réessayer
-                </Button>
-            </Alert>
-        )
-    }
-
     return (
         <div className="space-y-6">
-            {/* Barre de sélection rapide de la consultation / ordonnance existante */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e7eef0] bg-white px-5 py-3.5 shadow-[0_4px_18px_rgba(30,76,95,0.03)]">
-                <div className="flex flex-wrap items-center gap-3">
-                    <Label
-                        htmlFor="prescription-consultation-select"
-                        className="text-xs font-bold text-[#183b50]"
-                    >
-                        Consultation associée :
-                    </Label>
-                    {consultations.length > 0 ? (
-                        <NativeSelect
-                            id="prescription-consultation-select"
-                            value={selectedConsultationId ?? ''}
-                            onChange={(event) => {
-                                const id = Number(event.target.value)
-                                setActionError('')
-                                setStatusMessage('')
-                                selectConsultationIntoState(id, prescriptions)
-                            }}
-                            className="h-9 w-auto min-w-[270px] text-xs font-semibold"
-                        >
-                            {consultations.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                    {c.prenomPatient} {c.nomPatient} — {formatDateFr(c.dateHeure)}{' '}
-                                    ({c.statut === 'EN_COURS' ? 'En cours' : 'Clôturée'})
-                                </option>
-                            ))}
-                        </NativeSelect>
-                    ) : (
-                        <span className="text-xs text-[#78909c]">
-                            Aucune consultation en cours
-                        </span>
-                    )}
-                </div>
-
-                <Button
-                    variant="outline"
-                    onClick={() => router.push('/medecin/consultations')}
-                >
-                    <ArrowLeft size={14} aria-hidden="true" />
-                    Aller aux consultations
-                </Button>
-            </div>
-
-            {statusMessage && (
-                <div
-                    role="status"
-                    className="flex items-center justify-between rounded-xl border border-[#bbf7d0] bg-[#dcfce7]/70 px-4 py-3 text-xs font-semibold text-[#15803d]"
-                >
-                    <span>{statusMessage}</span>
-                    <button
-                        type="button"
-                        onClick={() => setStatusMessage('')}
-                        className="ml-4 text-xs underline"
-                    >
-                        Fermer
-                    </button>
-                </div>
-            )}
-
-            {actionError && <Alert>{actionError}</Alert>}
-
-            {/* En-tête conforme à la Maquette 2 */}
+            {/* En-tête conforme à la Maquette 2 affiché immédiatement */}
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                     <h1 className="text-2xl font-bold tracking-tight text-[#183b50]">
-                        {activePrescription
-                            ? `Prescription #${activePrescription.id} — ${patientName}`
-                            : `Nouvelle prescription — ${patientName}`}
+                        {isLoading || (!activeConsultation && !activePrescription)
+                            ? 'Prescriptions'
+                            : activePrescription
+                              ? `Prescription #${activePrescription.id} — ${patientName}`
+                              : `Nouvelle prescription — ${patientName}`}
                     </h1>
                     <p className="mt-1.5 text-sm text-[#78909c]">
                         Rédiger l&apos;ordonnance médicale officielle suite à la consultation.
                     </p>
                 </div>
-                <span
-                    className={`inline-flex items-center rounded-full px-4 py-1.5 text-xs font-bold ${
-                        currentStatus === 'VALIDEE'
-                            ? 'bg-[#dcfce7] text-[#15803d]'
+                {!isLoading && !loadError && (
+                    <span
+                        className={`inline-flex items-center rounded-full px-4 py-1.5 text-xs font-bold ${
+                            currentStatus === 'VALIDEE'
+                                ? 'bg-[#dcfce7] text-[#15803d]'
+                                : currentStatus === 'ANNULEE'
+                                  ? 'bg-red-50 text-red-700'
+                                  : 'bg-[#fef3c7] text-[#d97706]'
+                        }`}
+                    >
+                        Statut :{' '}
+                        {currentStatus === 'VALIDEE'
+                            ? 'Validée'
                             : currentStatus === 'ANNULEE'
-                              ? 'bg-red-50 text-red-700'
-                              : 'bg-[#fef3c7] text-[#d97706]'
-                    }`}
-                >
-                    Statut :{' '}
-                    {currentStatus === 'VALIDEE'
-                        ? 'Validée'
-                        : currentStatus === 'ANNULEE'
-                          ? 'Annulée'
-                          : 'Brouillon'}
-                </span>
+                              ? 'Annulée'
+                              : 'Brouillon'}
+                    </span>
+                )}
             </div>
 
-            {/* Grille principale à 2 colonnes conforme à la Maquette 2 */}
+            {isLoading ? (
+                <div
+                    className="space-y-5"
+                    aria-busy="true"
+                    aria-label="Chargement de la prescription"
+                >
+                    <Skeleton className="h-14" />
+                    <div className="grid gap-6 xl:grid-cols-[1.65fr_1fr]">
+                        <Skeleton className="h-96" />
+                        <Skeleton className="h-80" />
+                    </div>
+                </div>
+            ) : loadError ? (
+                <Alert>
+                    <p>{loadError}</p>
+                    <Button
+                        variant="outline"
+                        className="mt-3"
+                        onClick={() => void loadInitialData()}
+                    >
+                        Réessayer
+                    </Button>
+                </Alert>
+            ) : (
+                <>
+                    {/* Barre de sélection rapide de la consultation / ordonnance existante */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e7eef0] bg-white px-5 py-3.5 shadow-[0_4px_18px_rgba(30,76,95,0.03)]">
+                        <div className="flex flex-wrap items-center gap-3">
+                            <Label
+                                htmlFor="prescription-consultation-select"
+                                className="text-xs font-bold text-[#183b50]"
+                            >
+                                Consultation associée :
+                            </Label>
+                            {consultations.length > 0 ? (
+                                <NativeSelect
+                                    id="prescription-consultation-select"
+                                    value={selectedConsultationId ?? ''}
+                                    onChange={(event) => {
+                                        const id = Number(event.target.value)
+                                        setActionError('')
+                                        setStatusMessage('')
+                                        selectConsultationIntoState(id, prescriptions)
+                                    }}
+                                    className="h-9 w-auto min-w-[270px] text-xs font-semibold"
+                                >
+                                    {consultations.map((c) => (
+                                        <option key={c.id} value={c.id}>
+                                            {c.prenomPatient} {c.nomPatient} —{' '}
+                                            {formatDateFr(c.dateHeure)} (
+                                            {c.statut === 'EN_COURS' ? 'En cours' : 'Clôturée'})
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                            ) : (
+                                <span className="text-xs text-[#78909c]">
+                                    Aucune consultation en cours
+                                </span>
+                            )}
+                        </div>
+
+                        <Button
+                            variant="outline"
+                            onClick={() => router.push('/medecin/consultations')}
+                        >
+                            <ArrowLeft size={14} aria-hidden="true" />
+                            Aller aux consultations
+                        </Button>
+                    </div>
+
+                    {statusMessage && (
+                        <div
+                            role="status"
+                            className="flex items-center justify-between rounded-xl border border-[#bbf7d0] bg-[#dcfce7]/70 px-4 py-3 text-xs font-semibold text-[#15803d]"
+                        >
+                            <span>{statusMessage}</span>
+                            <button
+                                type="button"
+                                onClick={() => setStatusMessage('')}
+                                className="ml-4 text-xs underline"
+                            >
+                                Fermer
+                            </button>
+                        </div>
+                    )}
+
+                    {actionError && <Alert>{actionError}</Alert>}
+
+                    {/* Grille principale à 2 colonnes conforme à la Maquette 2 */}
             <div className="grid gap-6 xl:grid-cols-[1.65fr_1fr]">
                 {/* Colonne gauche */}
                 <div className="space-y-6">
@@ -790,6 +800,8 @@ export function DoctorPrescriptions({
                     )}
                 </div>
             </div>
+                </>
+            )}
 
             {/* Modale d'ajout / modification d'un médicament */}
             <Dialog
