@@ -100,14 +100,20 @@ function errorMessage(error: unknown): string {
         : 'Une erreur est survenue. Veuillez réessayer.'
 }
 
-export function DoctorConsultations() {
+export function DoctorConsultations({
+    initialConsultationId,
+}: {
+    initialConsultationId?: number | null
+} = {}) {
     const router = useRouter()
 
     const [consultations, setConsultations] = useState<DoctorConsultation[]>([])
     const [confirmedAppointments, setConfirmedAppointments] = useState<
         DoctorConfirmedAppointment[]
     >([])
-    const [selectedConsultationId, setSelectedConsultationId] = useState<number | null>(null)
+    const [selectedConsultationId, setSelectedConsultationId] = useState<number | null>(
+        initialConsultationId ?? null,
+    )
 
     const [isLoading, setIsLoading] = useState(true)
     const [loadError, setLoadError] = useState('')
@@ -161,6 +167,9 @@ export function DoctorConsultations() {
             setConfirmedAppointments(validRdv)
 
             const activeOrFirst =
+                (initialConsultationId != null
+                    ? validConsultations.find((c) => c.id === initialConsultationId)
+                    : null) ??
                 validConsultations.find((c) => c.statut === 'EN_COURS') ??
                 validConsultations[0] ??
                 null
@@ -285,6 +294,15 @@ export function DoctorConsultations() {
         router.push(`/medecin/prescriptions?consultationId=${activeConsultation.id}`)
     }
 
+    async function handleGoToExams() {
+        if (!activeConsultation) return
+        if (activeConsultation.statut === 'EN_COURS') {
+            const saved = await handleSaveClinicalData()
+            if (!saved) return
+        }
+        router.push(`/medecin/examens?consultationId=${activeConsultation.id}`)
+    }
+
     async function handleCloseConsultation() {
         if (!activeConsultation || activeConsultation.statut !== 'EN_COURS') return
         setIsClosing(true)
@@ -327,173 +345,202 @@ export function DoctorConsultations() {
         }
     }
 
-    if (isLoading) {
-        return (
-            <div className="space-y-4" aria-busy="true" aria-label="Chargement des consultations">
-                <Skeleton className="h-20" />
-                <Skeleton className="h-96" />
-            </div>
-        )
-    }
-
-    if (loadError) {
-        return (
-            <Alert>
-                <p>{loadError}</p>
-                <Button variant="outline" className="mt-3" onClick={() => void loadInitialData()}>
-                    Réessayer
-                </Button>
-            </Alert>
-        )
-    }
-
     const isEditable = activeConsultation?.statut === 'EN_COURS'
 
     return (
         <div className="space-y-6">
-            {/* Barre de sélection de consultation ou démarrage depuis un RDV confirmé */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e7eef0] bg-white px-5 py-3.5 shadow-[0_4px_18px_rgba(30,76,95,0.03)]">
-                <div className="flex flex-wrap items-center gap-3">
-                    <Label htmlFor="consultation-select" className="text-xs font-bold text-[#183b50]">
-                        Séance :
-                    </Label>
-                    {consultations.length > 0 ? (
-                        <NativeSelect
-                            id="consultation-select"
-                            value={selectedConsultationId ?? ''}
-                            onChange={(event) =>
-                                handleSelectConsultation(Number(event.target.value))
-                            }
-                            className="h-9 w-auto min-w-[270px] text-xs font-semibold"
-                        >
-                            {consultations.map((item) => (
-                                <option key={item.id} value={item.id}>
-                                    {item.prenomPatient} {item.nomPatient} —{' '}
-                                    {shortDateTimeFormatter.format(new Date(item.dateHeure))} (
-                                    {item.statut === 'EN_COURS'
-                                        ? 'En direct'
-                                        : item.statut === 'TERMINEE'
-                                          ? 'Clôturée'
-                                          : 'Annulée'}
-                                    )
-                                </option>
-                            ))}
-                        </NativeSelect>
-                    ) : (
-                        <span className="text-xs text-[#78909c]">
-                            Aucune consultation enregistrée
-                        </span>
-                    )}
-                </div>
-
-                {startableAppointments.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-2">
-                        <NativeSelect
-                            aria-label="Choisir un rendez-vous confirmé à démarrer"
-                            value={selectedRdvToStart}
-                            onChange={(event) => setSelectedRdvToStart(event.target.value)}
-                            className="h-9 w-auto min-w-[240px] text-xs"
-                        >
-                            <option value="">Démarrer depuis un RDV confirmé…</option>
-                            {startableAppointments.map((rdv) => (
-                                <option key={rdv.id} value={rdv.id}>
-                                    {rdv.prenomPatient} {rdv.nomPatient} —{' '}
-                                    {shortDateTimeFormatter.format(new Date(rdv.dateHeure))}
-                                </option>
-                            ))}
-                        </NativeSelect>
-                        <Button
-                            disabled={!selectedRdvToStart || isStarting}
-                            onClick={() =>
-                                selectedRdvToStart &&
-                                void handleStartFromAppointment(Number(selectedRdvToStart))
-                            }
-                        >
-                            <Play size={14} aria-hidden="true" />
-                            {isStarting ? 'Démarrage…' : 'Démarrer'}
-                        </Button>
+            {/* En-tête affiché immédiatement dès l'ouverture */}
+            {!isLoading && !loadError && activeConsultation ? (
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <h1 className="text-2xl font-bold tracking-tight text-[#183b50]">
+                                {activeConsultation.statut === 'EN_COURS'
+                                    ? 'Consultation en cours'
+                                    : activeConsultation.statut === 'TERMINEE'
+                                      ? 'Consultation clôturée'
+                                      : 'Consultation annulée'}
+                            </h1>
+                            <span
+                                className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${
+                                    activeConsultation.statut === 'EN_COURS'
+                                        ? 'bg-[#fef3c7] text-[#d97706]'
+                                        : activeConsultation.statut === 'TERMINEE'
+                                          ? 'bg-[#dcfce7] text-[#15803d]'
+                                          : 'bg-red-50 text-red-700'
+                                }`}
+                            >
+                                {activeConsultation.statut === 'EN_COURS'
+                                    ? 'En direct'
+                                    : activeConsultation.statut === 'TERMINEE'
+                                      ? 'Terminée'
+                                      : 'Annulée'}
+                            </span>
+                        </div>
+                        <p className="mt-1.5 text-xs text-[#5f7a86]">
+                            Patient :{' '}
+                            <strong className="font-bold text-[#183b50]">
+                                {activeConsultation.prenomPatient}{' '}
+                                {activeConsultation.nomPatient}
+                            </strong>{' '}
+                            • {formatBirthDateAndAge(activeConsultation.dateNaissancePatient)} •
+                            Dossier #{activeConsultation.numeroDossier}
+                        </p>
                     </div>
-                )}
-            </div>
-
-            {statusMessage && (
-                <div
-                    role="status"
-                    className="flex items-center justify-between rounded-xl border border-[#bbf7d0] bg-[#dcfce7]/70 px-4 py-3 text-xs font-semibold text-[#15803d]"
-                >
-                    <span>{statusMessage}</span>
-                    <button
-                        type="button"
-                        onClick={() => setStatusMessage('')}
-                        className="ml-4 text-xs underline"
-                    >
-                        Fermer
-                    </button>
-                </div>
-            )}
-
-            {actionError && <Alert>{actionError}</Alert>}
-
-            {!activeConsultation ? (
-                <div className="rounded-2xl border border-dashed border-[#d9e4e7] bg-white p-10 text-center shadow-[0_4px_18px_rgba(30,76,95,0.03)]">
-                    <Stethoscope className="mx-auto text-[#8299a1]" size={34} aria-hidden="true" />
-                    <h1 className="mt-3 text-lg font-bold text-[#183b50]">
-                        Aucune consultation en cours
-                    </h1>
-                    <p className="mt-1 text-sm text-[#78909c]">
-                        {startableAppointments.length > 0
-                            ? 'Sélectionnez un rendez-vous confirmé ci-dessus pour démarrer une consultation en direct.'
-                            : "Dès qu'un rendez-vous est confirmé, vous pourrez démarrer la consultation ici."}
+                    <p className="text-xs font-semibold text-[#5f7a86]">
+                        Date de séance :{' '}
+                        <span className="text-[#183b50]">
+                            {formatSessionDate(activeConsultation.dateHeure)}
+                        </span>
                     </p>
                 </div>
             ) : (
+                <div>
+                    <h1 className="text-2xl font-bold tracking-tight text-[#183b50]">
+                        Consultations
+                    </h1>
+                    <p className="mt-1.5 text-sm text-[#78909c]">
+                        Démarrez et suivez vos consultations cliniques à partir de vos rendez-vous
+                        confirmés.
+                    </p>
+                </div>
+            )}
+
+            {isLoading ? (
+                <div
+                    className="space-y-5"
+                    aria-busy="true"
+                    aria-label="Chargement des consultations"
+                >
+                    <Skeleton className="h-14" />
+                    <div className="grid gap-6 xl:grid-cols-[1.65fr_1fr]">
+                        <Skeleton className="h-96" />
+                        <Skeleton className="h-96" />
+                    </div>
+                </div>
+            ) : loadError ? (
+                <Alert>
+                    <p>{loadError}</p>
+                    <Button
+                        variant="outline"
+                        className="mt-3"
+                        onClick={() => void loadInitialData()}
+                    >
+                        Réessayer
+                    </Button>
+                </Alert>
+            ) : (
                 <>
-                    {/* En-tête de la consultation conforme à la Maquette 1 */}
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div>
-                            <div className="flex flex-wrap items-center gap-3">
-                                <h1 className="text-2xl font-bold tracking-tight text-[#183b50]">
-                                    {activeConsultation.statut === 'EN_COURS'
-                                        ? 'Consultation en cours'
-                                        : activeConsultation.statut === 'TERMINEE'
-                                          ? 'Consultation clôturée'
-                                          : 'Consultation annulée'}
-                                </h1>
-                                <span
-                                    className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${
-                                        activeConsultation.statut === 'EN_COURS'
-                                            ? 'bg-[#fef3c7] text-[#d97706]'
-                                            : activeConsultation.statut === 'TERMINEE'
-                                              ? 'bg-[#dcfce7] text-[#15803d]'
-                                              : 'bg-red-50 text-red-700'
-                                    }`}
+                    {/* Barre de sélection de consultation ou démarrage depuis un RDV confirmé */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e7eef0] bg-white px-5 py-3.5 shadow-[0_4px_18px_rgba(30,76,95,0.03)]">
+                        <div className="flex flex-wrap items-center gap-3">
+                            <Label
+                                htmlFor="consultation-select"
+                                className="text-xs font-bold text-[#183b50]"
+                            >
+                                Séance :
+                            </Label>
+                            {consultations.length > 0 ? (
+                                <NativeSelect
+                                    id="consultation-select"
+                                    value={selectedConsultationId ?? ''}
+                                    onChange={(event) =>
+                                        handleSelectConsultation(Number(event.target.value))
+                                    }
+                                    className="h-9 w-auto min-w-[270px] text-xs font-semibold"
                                 >
-                                    {activeConsultation.statut === 'EN_COURS'
-                                        ? 'En direct'
-                                        : activeConsultation.statut === 'TERMINEE'
-                                          ? 'Terminée'
-                                          : 'Annulée'}
+                                    {consultations.map((item) => (
+                                        <option key={item.id} value={item.id}>
+                                            {item.prenomPatient} {item.nomPatient} —{' '}
+                                            {shortDateTimeFormatter.format(new Date(item.dateHeure))}{' '}
+                                            (
+                                            {item.statut === 'EN_COURS'
+                                                ? 'En direct'
+                                                : item.statut === 'TERMINEE'
+                                                  ? 'Clôturée'
+                                                  : 'Annulée'}
+                                            )
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                            ) : (
+                                <span className="text-xs text-[#78909c]">
+                                    Aucune consultation enregistrée
                                 </span>
-                            </div>
-                            <p className="mt-1.5 text-xs text-[#5f7a86]">
-                                Patient :{' '}
-                                <strong className="font-bold text-[#183b50]">
-                                    {activeConsultation.prenomPatient}{' '}
-                                    {activeConsultation.nomPatient}
-                                </strong>{' '}
-                                • {formatBirthDateAndAge(activeConsultation.dateNaissancePatient)} •
-                                Dossier #{activeConsultation.numeroDossier}
-                            </p>
+                            )}
                         </div>
-                        <p className="text-xs font-semibold text-[#5f7a86]">
-                            Date de séance :{' '}
-                            <span className="text-[#183b50]">
-                                {formatSessionDate(activeConsultation.dateHeure)}
-                            </span>
-                        </p>
+
+                        {startableAppointments.length > 0 && (
+                            <div className="flex flex-wrap items-center gap-2">
+                                <NativeSelect
+                                    aria-label="Choisir un rendez-vous confirmé à démarrer"
+                                    value={selectedRdvToStart}
+                                    onChange={(event) =>
+                                        setSelectedRdvToStart(event.target.value)
+                                    }
+                                    className="h-9 w-auto min-w-[240px] text-xs"
+                                >
+                                    <option value="">Démarrer depuis un RDV confirmé…</option>
+                                    {startableAppointments.map((rdv) => (
+                                        <option key={rdv.id} value={rdv.id}>
+                                            {rdv.prenomPatient} {rdv.nomPatient} —{' '}
+                                            {shortDateTimeFormatter.format(new Date(rdv.dateHeure))}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                                <Button
+                                    disabled={!selectedRdvToStart || isStarting}
+                                    onClick={() =>
+                                        selectedRdvToStart &&
+                                        void handleStartFromAppointment(
+                                            Number(selectedRdvToStart),
+                                        )
+                                    }
+                                >
+                                    <Play size={14} aria-hidden="true" />
+                                    {isStarting ? 'Démarrage…' : 'Démarrer'}
+                                </Button>
+                            </div>
+                        )}
                     </div>
 
-                    {/* Grille principale à 2 colonnes (Maquette 1) */}
+                    {statusMessage && (
+                        <div
+                            role="status"
+                            className="flex items-center justify-between rounded-xl border border-[#bbf7d0] bg-[#dcfce7]/70 px-4 py-3 text-xs font-semibold text-[#15803d]"
+                        >
+                            <span>{statusMessage}</span>
+                            <button
+                                type="button"
+                                onClick={() => setStatusMessage('')}
+                                className="ml-4 text-xs underline"
+                            >
+                                Fermer
+                            </button>
+                        </div>
+                    )}
+
+                    {actionError && <Alert>{actionError}</Alert>}
+
+                    {!activeConsultation ? (
+                        <div className="rounded-2xl border border-dashed border-[#d9e4e7] bg-white p-10 text-center shadow-[0_4px_18px_rgba(30,76,95,0.03)]">
+                            <Stethoscope
+                                className="mx-auto text-[#8299a1]"
+                                size={34}
+                                aria-hidden="true"
+                            />
+                            <h2 className="mt-3 text-lg font-bold text-[#183b50]">
+                                Aucune consultation en cours
+                            </h2>
+                            <p className="mt-1 text-sm text-[#78909c]">
+                                {startableAppointments.length > 0
+                                    ? 'Sélectionnez un rendez-vous confirmé ci-dessus pour démarrer une consultation en direct.'
+                                    : "Dès qu'un rendez-vous est confirmé, vous pourrez démarrer la consultation ici."}
+                            </p>
+                        </div>
+                    ) : (
+                        <>
+                            {/* Grille principale à 2 colonnes (Maquette 1) */}
                     <div className="grid gap-6 xl:grid-cols-[1.65fr_1fr]">
                         {/* Colonne gauche */}
                         <div className="space-y-5">
@@ -798,8 +845,9 @@ export function DoctorConsultations() {
                             </button>
                             <button
                                 type="button"
-                                onClick={() => router.push('/medecin/examens')}
-                                className="inline-flex items-center gap-2 rounded-xl border border-[#d8e3e8] bg-white px-4 py-2.5 text-xs font-semibold text-[#5f7a86] transition hover:border-[#007acc] hover:text-[#007acc]"
+                                disabled={isSaving || isClosing}
+                                onClick={() => void handleGoToExams()}
+                                className="inline-flex items-center gap-2 rounded-xl border border-[#d8e3e8] bg-white px-4 py-2.5 text-xs font-semibold text-[#5f7a86] transition hover:border-[#007acc] hover:text-[#007acc] disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <FlaskConical size={15} aria-hidden="true" />
                                 Demander un examen
@@ -829,6 +877,8 @@ export function DoctorConsultations() {
                             </div>
                         )}
                     </div>
+                        </>
+                    )}
                 </>
             )}
         </div>

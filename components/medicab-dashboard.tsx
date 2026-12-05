@@ -5,6 +5,7 @@ import {Activity, CalendarDays, ChevronRight} from 'lucide-react'
 import {useEffect, useState, type ReactNode} from 'react'
 import type {AuthenticatedUser, UserRole} from '@/lib/auth'
 import {DashboardLayout, PermissionAction} from '@/components/dashboard-layout'
+import {DoctorDashboard} from '@/components/doctor-dashboard'
 import {roleData, type DashboardPermission} from '@/lib/permissions'
 import {
     changeAppointmentStatus,
@@ -197,78 +198,6 @@ function List({rows}: {rows: ListRow[]}) {
                 </div>
             ))}
         </div>
-    )
-}
-
-function DoctorDashboard() {
-    const appointments = [
-        {time: '09:00', patient: 'Jean-Pierre Diop'},
-        {time: '09:45', patient: 'Awa Sall'},
-        {time: '10:30', patient: 'Rama Sy'},
-        {time: '11:15', patient: 'Malick Cissokho'},
-        {time: '14:00', patient: 'Stéphane Mbengue'},
-        {time: '14:45', patient: 'Amélie Diop'},
-    ]
-    const recentPatients = [
-        {name: 'Thierno Ndiaye', details: '42 ans • Visite : Hier, 16:30'},
-        {name: 'Sophie Kane', details: '29 ans • Visite : 23 Fév, 11:00'},
-        {name: 'Ameth Diop', details: '67 ans • Visite : 22 Fév, 14:15'},
-        {name: 'Yasmine Sall', details: '35 ans • Visite : 20 Fév, 09:30'},
-    ]
-
-    return (
-        <>
-            <Intro role="medecin"/>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                <Stat label="Consultations ce mois" value="47" tone="teal"/>
-                <Stat label="Examens en attente" value="3" tone="orange"/>
-                <Stat label="Patients suivis" value="128" note="Aujourd'hui, 24 Février" tone="blue"/>
-            </div>
-
-            <div className="mt-5 grid gap-5 xl:grid-cols-[.9fr_1.1fr]">
-                <Card>
-                    <SectionTitle
-                        role="medecin"
-                        permission="appointments.read.assigned"
-                        title="Rendez-vous du jour"
-                        action="Voir l’agenda complet"
-                    />
-                    <div className="space-y-2">
-                        {appointments.map(({time, patient}) => (
-                            <div
-                                key={time}
-                                className="flex items-center gap-3 rounded-xl bg-[#f6fafa] px-3 py-2.5 text-sm text-[#23465b]"
-                            >
-                                <span className="w-12 font-bold text-[#0e8b8c]">{time}</span>
-                                {patient}
-                            </div>
-                        ))}
-                    </div>
-                </Card>
-
-                <Card>
-                    <SectionTitle
-                        role="medecin"
-                        permission="patients.read.assigned"
-                        title="Derniers dossiers consultés"
-                        action="Voir tous les patients"
-                    />
-                    <div className="grid gap-3 sm:grid-cols-2">
-                        {recentPatients.map(({name, details}) => (
-                            <div key={name} className="flex items-center gap-3 rounded-xl border border-[#edf2f2] p-3">
-                                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#dff4f4] text-xs font-bold text-[#0e8b8c]">
-                                    {name.split(' ').map((part) => part[0]).join('')}
-                                </div>
-                                <div>
-                                    <p className="text-sm font-semibold text-[#23465b]">{name}</p>
-                                    <p className="mt-1 text-[11px] text-[#879da5]">{details}</p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </Card>
-            </div>
-        </>
     )
 }
 
@@ -595,12 +524,12 @@ function Intro({role, user}: {role: UserRole; user?: AuthenticatedUser | null}) 
     )
 }
 
-function DashboardContent({role}: {role: UserRole}) {
+function DashboardContent({role, user}: {role: UserRole; user: AuthenticatedUser | null}) {
     switch (role) {
         case 'patient':
             return <PatientDashboard/>
         case 'medecin':
-            return <DoctorDashboard/>
+            return <DoctorDashboard user={user}/>
         case 'secretariat':
             return <SecretariatDashboard/>
         case 'admin':
@@ -611,7 +540,7 @@ function DashboardContent({role}: {role: UserRole}) {
 export function MedicabDashboard({role, user}: {role: UserRole; user: AuthenticatedUser | null}) {
     return (
         <DashboardLayout role={role} user={user}>
-            <DashboardContent role={role}/>
+            <DashboardContent role={role} user={user}/>
         </DashboardLayout>
     )
 }
