@@ -7,10 +7,21 @@ export type Appointment = {
     dateHeure: string
     motif: string | null
     statut: AppointmentStatus
+    medecinId: number
+    patientId: number
+    codePatient: string | null
     nomMedecin: string
     prenomMedecin: string
     nomPatient: string
     prenomPatient: string
+}
+
+export type CreateSecretaryAppointmentInput = {
+    patientId: number
+    medecinId: number
+    dateHeure: string
+    motif: string
+    notes?: string
 }
 
 const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatus, string> = {
@@ -98,6 +109,75 @@ export function listAppointmentsForDay(date: string, signal?: AbortSignal): Prom
 
 export function listAllAppointments(signal?: AbortSignal): Promise<Appointment[]> {
     return listAppointments('/api/backend/rendez-vous/secretaire', signal)
+}
+
+export async function createSecretaryAppointment(
+    input: CreateSecretaryAppointmentInput,
+): Promise<Appointment> {
+    let response: Response
+    try {
+        response = await fetch('/api/backend/rendez-vous/secretaire', {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(input),
+            cache: 'no-store',
+        })
+    } catch {
+        throw new AppointmentApiError('Impossible de contacter le serveur. Veuillez réessayer plus tard.')
+    }
+
+    if (!response.ok) {
+        let message = 'Impossible de créer le rendez-vous. Veuillez réessayer.'
+        try {
+            const body: unknown = await response.json()
+            if (typeof body === 'object' && body !== null && 'message' in body) {
+                const {message: responseMessage} = body as {message: unknown}
+                if (typeof responseMessage === 'string' && responseMessage) message = responseMessage
+            }
+        } catch {
+            // Le serveur peut renvoyer une réponse sans corps JSON.
+        }
+        throw new AppointmentApiError(message)
+    }
+
+    let body: unknown
+    try {
+        body = unwrapApiResponse(await response.json())
+    } catch {
+        throw new AppointmentApiError('La réponse du serveur est invalide.')
+    }
+
+    if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+        throw new AppointmentApiError('La réponse du serveur est invalide.')
+    }
+
+    const appointment = body as Record<string, unknown>
+    if (
+        typeof appointment.id !== 'number'
+        || typeof appointment.dateHeure !== 'string'
+        || appointment.statut !== 'CONFIRME'
+        || typeof appointment.medecinId !== 'number'
+        || typeof appointment.patientId !== 'number'
+    ) {
+        throw new AppointmentApiError('Le serveur n’a pas confirmé la création du rendez-vous.')
+    }
+
+    return {
+        id: appointment.id,
+        dateHeure: appointment.dateHeure,
+        motif: typeof appointment.motif === 'string' ? appointment.motif : null,
+        statut: 'CONFIRME',
+        medecinId: appointment.medecinId,
+        patientId: appointment.patientId,
+        codePatient: typeof appointment.codePatient === 'string' ? appointment.codePatient : null,
+        nomMedecin: typeof appointment.nomMedecin === 'string' ? appointment.nomMedecin : '',
+        prenomMedecin: typeof appointment.prenomMedecin === 'string' ? appointment.prenomMedecin : '',
+        nomPatient: typeof appointment.nomPatient === 'string' ? appointment.nomPatient : '',
+        prenomPatient: typeof appointment.prenomPatient === 'string' ? appointment.prenomPatient : '',
+    }
 }
 
 export async function changeAppointmentStatus(

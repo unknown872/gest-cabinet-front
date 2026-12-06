@@ -28,6 +28,13 @@ export type Doctor = {
     disponibilites?: DoctorAvailabilitySlot[] | null
 }
 
+export type SecretaryPatient = {
+    id: number
+    codePatient: string
+    nom: string
+    prenom: string
+}
+
 export type AppointmentStatus =
     | 'PLANIFIE'
     | 'CONFIRME'
@@ -116,6 +123,15 @@ async function readResponseObject<T>(response: Response): Promise<T> {
 export async function listDoctors(): Promise<Doctor[]> {
     const response = await request('/api/backend/medecins')
     return readResponseList<Doctor>(response)
+}
+
+/**
+ * GET /api/backend/patients/secretaire
+ * Récupère l'annuaire complet des patients autorisé au secrétariat.
+ */
+export async function listPatientsForSecretary(): Promise<SecretaryPatient[]> {
+    const response = await request('/api/backend/patients/secretaire')
+    return readResponseList<SecretaryPatient>(response)
 }
 
 /**

@@ -101,7 +101,46 @@ function Header({role, user, title, onMenu}: {
     title: string
     onMenu: () => void
 }) {
-    return <header className="flex items-center justify-between border-b border-[#e6eef0] bg-white px-5 py-4 md:px-8"><button aria-label="Ouvrir le menu" onClick={onMenu} className="rounded-lg p-2 text-[#55717e] lg:hidden"><Menu size={21}/></button><div className="hidden text-sm text-[#78909c] md:block">MédiCab <span className="mx-2 text-[#c4d4d8]">/</span> {title}</div><div className="ml-auto flex items-center gap-4"><button aria-label="Rechercher" className="hidden text-[#718994] sm:block"><Search size={19}/></button><button aria-label="Notifications" className="relative text-[#718994]"><Bell size={19}/><span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-[#ef6e5b]"/></button><div className="hidden h-8 w-px bg-[#e6eef0] sm:block"/><div className="text-right"><p className="text-sm font-semibold text-[#23465b]">{user?.nom || user?.email || roleData[role].name}</p><p className="text-xs text-[#8aa0a8]">{roleData[role].subtitle}</p></div></div></header>
+    return (
+        <header className="sticky top-0 z-20 flex min-h-16 items-center gap-3 border-b border-[#e6eef0] bg-white px-4 py-3 md:gap-5 md:px-8">
+            <button
+                type="button"
+                aria-label="Ouvrir le menu"
+                onClick={onMenu}
+                className="shrink-0 rounded-lg p-2 text-[#55717e] hover:bg-[#f4f8f8] lg:hidden"
+            >
+                <Menu size={21}/>
+            </button>
+            <div className="min-w-0 flex-1 truncate text-sm text-[#78909c]">
+                <span className="hidden md:inline">MédiCab <span className="mx-2 text-[#c4d4d8]">/</span> </span>
+                <span className="font-semibold text-[#23465b]">{title}</span>
+            </div>
+            <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4">
+                <button
+                    type="button"
+                    aria-label="Rechercher"
+                    className="hidden rounded-lg p-2 text-[#718994] hover:bg-[#f4f8f8] sm:block"
+                >
+                    <Search size={19}/>
+                </button>
+                <button
+                    type="button"
+                    aria-label="Notifications"
+                    className="relative rounded-lg p-2 text-[#718994] hover:bg-[#f4f8f8]"
+                >
+                    <Bell size={19}/>
+                    <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#ef6e5b]"/>
+                </button>
+                <div className="hidden h-8 w-px bg-[#e6eef0] sm:block"/>
+                <div className="max-w-[34vw] min-w-0 text-right sm:max-w-56">
+                    <p className="truncate text-sm font-semibold text-[#23465b]">
+                        {user?.nom || user?.email || roleData[role].name}
+                    </p>
+                    <p className="truncate text-xs text-[#8aa0a8]">{roleData[role].subtitle}</p>
+                </div>
+            </div>
+        </header>
+    )
 }
 
 export function DashboardLayout({role, user, children}: {
