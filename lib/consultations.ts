@@ -120,11 +120,56 @@ export async function getDoctorConsultation(id: number): Promise<DoctorConsultat
 }
 
 /**
+ * GET /api/backend/consultations/patient/{patientId}
+ * Liste l'historique complet des consultations d'un patient pris en charge par le médecin (RG11).
+ */
+export async function listConsultationsByPatient(
+    patientId: number,
+): Promise<DoctorConsultation[]> {
+    const response = await request(`/api/backend/consultations/patient/${patientId}`)
+    const body: unknown = unwrapApiResponse(await response.json())
+    if (!Array.isArray(body)) {
+        throw new ApiError('La réponse du serveur est invalide.', response.status)
+    }
+    return body as DoctorConsultation[]
+}
+
+/**
  * GET /api/backend/rendez-vous/medecin
  * Liste les rendez-vous confirmés du médecin connecté pour démarrer une consultation.
  */
 export async function listDoctorConfirmedAppointments(): Promise<DoctorConfirmedAppointment[]> {
     const response = await request('/api/backend/rendez-vous/medecin')
+    const body: unknown = unwrapApiResponse(await response.json())
+    if (!Array.isArray(body)) {
+        throw new ApiError('La réponse du serveur est invalide.', response.status)
+    }
+    return body as DoctorConfirmedAppointment[]
+}
+
+/**
+ * GET /api/backend/rendez-vous/medecin/planning?date=YYYY-MM-DD
+ * Liste tous les rendez-vous d'une journée donnée pour le médecin connecté (M2.1.2).
+ */
+export async function listDoctorTodayPlanning(
+    dateIso: string,
+): Promise<DoctorConfirmedAppointment[]> {
+    const response = await request(
+        `/api/backend/rendez-vous/medecin/planning?date=${encodeURIComponent(dateIso)}`,
+    )
+    const body: unknown = unwrapApiResponse(await response.json())
+    if (!Array.isArray(body)) {
+        throw new ApiError('La réponse du serveur est invalide.', response.status)
+    }
+    return body as DoctorConfirmedAppointment[]
+}
+
+/**
+ * GET /api/backend/rendez-vous/medecin/a-confirmer
+ * Liste les rendez-vous en attente de confirmation (statut PLANIFIE) du médecin connecté.
+ */
+export async function listDoctorPendingAppointments(): Promise<DoctorConfirmedAppointment[]> {
+    const response = await request('/api/backend/rendez-vous/medecin/a-confirmer')
     const body: unknown = unwrapApiResponse(await response.json())
     if (!Array.isArray(body)) {
         throw new ApiError('La réponse du serveur est invalide.', response.status)

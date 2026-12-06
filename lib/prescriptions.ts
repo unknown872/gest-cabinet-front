@@ -149,6 +149,17 @@ export async function listPrescriptionsByConsultation(
 }
 
 /**
+ * GET /api/backend/prescriptions/patient/{patientId}
+ * Liste l'historique des prescriptions d'un patient pris en charge par le médecin (M5.7 / RG11).
+ */
+export async function listPrescriptionsByPatient(
+    patientId: number,
+): Promise<Prescription[]> {
+    const response = await request(`/api/backend/prescriptions/patient/${patientId}`)
+    return unwrapPrescriptionList(response)
+}
+
+/**
  * POST /api/backend/prescriptions/consultation/{consultationId}
  * Crée une nouvelle prescription (statut BROUILLON) pour une consultation en cours.
  */
