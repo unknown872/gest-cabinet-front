@@ -59,7 +59,59 @@ export type CreateAppointmentInput = {
     notes?: string
 }
 
+const APPOINTMENT_STATUSES: AppointmentStatus[] = [
+    'PLANIFIE',
+    'CONFIRME',
+    'HONORE_PRESENT',
+    'ABSENT',
+    'ANNULE',
+]
+
 const GENERIC_ERROR = 'Une erreur est survenue. Veuillez réessayer.'
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isDoctor(value: unknown): value is Doctor {
+    if (
+        !isRecord(value)
+        || typeof value.id !== 'number'
+        || typeof value.nom !== 'string'
+        || typeof value.prenom !== 'string'
+    ) return false
+
+    const hasValidSpecialties = value.specialites == null
+        || (Array.isArray(value.specialites) && value.specialites.every((specialty) =>
+            isRecord(specialty)
+            && typeof specialty.id === 'number'
+            && (typeof specialty.code === 'string' || specialty.code === null)
+            && (typeof specialty.libelle === 'string' || specialty.libelle === null)
+            && (typeof specialty.description === 'string' || specialty.description === null),
+        ))
+    const hasValidAvailabilities = value.disponibilites == null
+        || (Array.isArray(value.disponibilites) && value.disponibilites.every((availability) =>
+            isRecord(availability)
+            && typeof availability.id === 'number'
+            && typeof availability.dateJour === 'string'
+            && typeof availability.heureDebut === 'string'
+            && typeof availability.heureFin === 'string'
+            && typeof availability.dureeCreneauMinutes === 'number',
+        ))
+
+    return hasValidSpecialties && hasValidAvailabilities
+}
+
+function isPatientAppointment(value: unknown): value is PatientAppointment {
+    return isRecord(value)
+        && typeof value.id === 'number'
+        && typeof value.dateHeure === 'string'
+        && (typeof value.motif === 'string' || value.motif === null)
+        && (typeof value.notes === 'string' || value.notes === null)
+        && APPOINTMENT_STATUSES.some((status) => value.statut === status)
+        && typeof value.nomMedecin === 'string'
+        && typeof value.prenomMedecin === 'string'
+}
 
 async function readErrorMessage(response: Response): Promise<string> {
     try {
@@ -94,26 +146,35 @@ async function request(url: string, init?: RequestInit): Promise<Response> {
     return response
 }
 
-async function readResponseData(response: Response): Promise<unknown> {
+async function readResponseData(response: Response, resourceName: string): Promise<unknown> {
     try {
         return unwrapApiResponse(await response.json())
     } catch {
-        throw new ApiError('La réponse du serveur est invalide.', response.status)
+        throw new ApiError(`La réponse reçue pour ${resourceName} n'est pas un JSON valide.`, response.status)
     }
 }
 
-async function readResponseList<T>(response: Response): Promise<T[]> {
-    const data = await readResponseData(response)
-    if (!Array.isArray(data)) throw new ApiError('La réponse du serveur est invalide.', response.status)
-    return data as T[]
+async function readResponseList<T>(
+    response: Response,
+    isItem: (value: unknown) => value is T,
+    resourceName: string,
+): Promise<T[]> {
+    const data = await readResponseData(response, resourceName)
+    if (!Array.isArray(data) || !data.every(isItem)) {
+        throw new ApiError(`La réponse reçue pour ${resourceName} est invalide.`, response.status)
+    }
+    return data
 }
 
-async function readResponseObject<T>(response: Response): Promise<T> {
-    const data = await readResponseData(response)
-    if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+async function readResponseObject<T>(
+    response: Response,
+    isValue: (value: unknown) => value is T,
+): Promise<T> {
+    const data = await readResponseData(response, 'le rendez-vous')
+    if (!isValue(data)) {
         throw new ApiError('La réponse du serveur est invalide.', response.status)
     }
-    return data as T
+    return data
 }
 
 /**
@@ -122,7 +183,7 @@ async function readResponseObject<T>(response: Response): Promise<T> {
  */
 export async function listDoctors(): Promise<Doctor[]> {
     const response = await request('/api/backend/medecins')
-    return readResponseList<Doctor>(response)
+    return readResponseList(response, isDoctor, 'la liste des médecins')
 }
 
 /**
@@ -131,7 +192,13 @@ export async function listDoctors(): Promise<Doctor[]> {
  */
 export async function listPatientsForSecretary(): Promise<SecretaryPatient[]> {
     const response = await request('/api/backend/patients/secretaire')
-    return readResponseList<SecretaryPatient>(response)
+    return readResponseList(response, (value): value is SecretaryPatient =>
+        isRecord(value)
+        && typeof value.id === 'number'
+        && typeof value.codePatient === 'string'
+        && typeof value.nom === 'string'
+        && typeof value.prenom === 'string',
+    'la liste des patients')
 }
 
 /**
@@ -144,7 +211,7 @@ export async function listAvailableSlots(medecinId: number, date: string): Promi
         date,
     })
     const response = await request(`/api/backend/rendez-vous/creneaux-disponibles?${params.toString()}`)
-    return readResponseList<string>(response)
+    return readResponseList(response, (value): value is string => typeof value === 'string', 'les créneaux disponibles')
 }
 
 /**
@@ -153,7 +220,7 @@ export async function listAvailableSlots(medecinId: number, date: string): Promi
  */
 export async function listMyAppointments(): Promise<PatientAppointment[]> {
     const response = await request('/api/backend/rendez-vous')
-    return readResponseList<PatientAppointment>(response)
+    return readResponseList(response, isPatientAppointment, 'vos rendez-vous')
 }
 
 /**
@@ -165,7 +232,7 @@ export async function createAppointment(input: CreateAppointmentInput): Promise<
         method: 'POST',
         body: JSON.stringify(input),
     })
-    return readResponseObject<PatientAppointment>(response)
+    return readResponseObject(response, isPatientAppointment)
 }
 
 /**
@@ -180,7 +247,7 @@ export async function updateMyAppointment(
         method: 'PUT',
         body: JSON.stringify(input),
     })
-    return readResponseObject<PatientAppointment>(response)
+    return readResponseObject(response, isPatientAppointment)
 }
 
 /**

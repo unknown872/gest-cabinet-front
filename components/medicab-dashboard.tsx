@@ -1,12 +1,34 @@
 'use client'
 
 import {useRouter} from 'next/navigation'
-import {Activity, CalendarDays, ChevronRight} from 'lucide-react'
-import {useEffect, useState, type ReactNode} from 'react'
+import Link from 'next/link'
+import {
+    Activity,
+    ArrowUpRight,
+    CalendarDays,
+    CheckCircle2,
+    ChevronRight,
+    Clock3,
+    FileHeart,
+    FlaskConical,
+    HeartPulse,
+    Pill,
+    Plus,
+    RefreshCw,
+    ShieldAlert,
+    Sparkles,
+} from 'lucide-react'
+import {useCallback, useEffect, useMemo, useState, type ReactNode} from 'react'
 import type {AuthenticatedUser, UserRole} from '@/lib/auth'
 import {DashboardLayout, PermissionAction} from '@/components/dashboard-layout'
 import {DoctorDashboard} from '@/components/doctor-dashboard'
 import {roleData, type DashboardPermission} from '@/lib/permissions'
+import {ApiError} from '@/lib/availability'
+import {listMyAppointments, type PatientAppointment} from '@/lib/appointments-patient'
+import {listMyConsultations, type PatientConsultation} from '@/lib/consultations'
+import {getMyMedicalRecord, type MedicalRecord} from '@/lib/dossier-medical'
+import {listMyExams} from '@/lib/examens'
+import {listMyPrescriptions, type Prescription} from '@/lib/prescriptions'
 import {
     changeAppointmentStatus,
     formatAppointmentDateTime,
@@ -73,114 +95,400 @@ function Stat({label, value, note, tone = 'teal'}: {
     )
 }
 
-function PatientDashboard() {
+function formatPatientDate(value: string, options: Intl.DateTimeFormatOptions = {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+}): string {
+    const date = new Date(value)
+    if (Number.isNaN(date.getTime())) return 'Date à confirmer'
+    return new Intl.DateTimeFormat('fr-FR', options).format(date)
+}
+
+function isAppointmentUpcoming(appointment: PatientAppointment): boolean {
+    return appointment.statut !== 'ANNULE'
+        && appointment.statut !== 'HONORE_PRESENT'
+        && appointment.statut !== 'ABSENT'
+        && new Date(appointment.dateHeure).getTime() >= Date.now()
+}
+
+function isPrescriptionActive(prescription: Prescription): boolean {
+    if (!prescription.dateExpiration) return true
+    const today = new Date()
+    const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+    return prescription.dateExpiration.slice(0, 10) >= todayIso
+}
+
+function patientLoadError(error: unknown): string {
+    return error instanceof ApiError
+        ? error.message
+        : 'Impossible de charger cette information pour le moment.'
+}
+
+function PatientDashboard({user}: {user: AuthenticatedUser | null}) {
     const router = useRouter()
-    const consultations: ListRow[] = [
-        ['10 FÉVRIER 2026', 'Dr. Aminata Diallo', 'Suivi de routine & Fatigue'],
-        ['15 JANVIER 2026', 'Dr. Amadou Ba', 'Radiologie Cheville gauche'],
-    ]
-    const prescriptions: ListRow[] = [
-        ['Traitement Fatigue Passagère', 'Valide jusqu’au 10 Mai', 'Dr. Diallo'],
-        ['Renouvellement Vitamines D', 'Valide jusqu’au 15 Mars', 'Dr. Diallo'],
-    ]
+    const [appointments, setAppointments] = useState<PatientAppointment[]>([])
+    const [consultations, setConsultations] = useState<PatientConsultation[]>([])
+    const [prescriptions, setPrescriptions] = useState<Prescription[]>([])
+    const [record, setRecord] = useState<MedicalRecord | null>(null)
+    const [examsCount, setExamsCount] = useState<number | null>(null)
+    const [errors, setErrors] = useState<Record<string, string>>({})
+    const [loading, setLoading] = useState(true)
+
+    const loadDashboardData = useCallback(async () => {
+        setLoading(true)
+        const [appointmentsResult, consultationsResult, prescriptionsResult, recordResult, examsResult] =
+            await Promise.allSettled([
+                listMyAppointments(),
+                listMyConsultations(),
+                listMyPrescriptions(),
+                getMyMedicalRecord(),
+                listMyExams(),
+            ])
+
+        const nextErrors: Record<string, string> = {}
+        if (appointmentsResult.status === 'fulfilled') setAppointments(appointmentsResult.value)
+        else nextErrors.appointments = patientLoadError(appointmentsResult.reason)
+
+        if (consultationsResult.status === 'fulfilled') setConsultations(consultationsResult.value)
+        else nextErrors.consultations = patientLoadError(consultationsResult.reason)
+
+        if (prescriptionsResult.status === 'fulfilled') setPrescriptions(prescriptionsResult.value)
+        else nextErrors.prescriptions = patientLoadError(prescriptionsResult.reason)
+
+        if (recordResult.status === 'fulfilled') setRecord(recordResult.value)
+        else nextErrors.record = patientLoadError(recordResult.reason)
+
+        if (examsResult.status === 'fulfilled') setExamsCount(examsResult.value.length)
+        else nextErrors.exams = patientLoadError(examsResult.reason)
+
+        setErrors(nextErrors)
+        setLoading(false)
+    }, [])
+
+    useEffect(() => {
+        void loadDashboardData()
+    }, [loadDashboardData])
+
+    const nextAppointment = useMemo(() => appointments
+        .filter(isAppointmentUpcoming)
+        .sort((left, right) => left.dateHeure.localeCompare(right.dateHeure))[0] ?? null, [appointments])
+    const activePrescriptions = prescriptions.filter(isPrescriptionActive).length
+    const completedConsultations = consultations.filter((consultation) => consultation.statut === 'TERMINEE')
+    const latestConsultation = completedConsultations[0] ?? null
+    const displayName = user?.nom?.trim().split(/\s+/)[0] || 'Patient'
+    const hasErrors = Object.keys(errors).length > 0
 
     return (
-        <>
-            <div className="mb-7">
-                <h1 className="text-2xl font-bold tracking-tight text-[#183b50]">{roleData.patient.title}</h1>
-                <p className="mt-2 text-sm text-[#78909c]">{roleData.patient.intro}</p>
-            </div>
-
-            <div className="grid gap-5 xl:grid-cols-[1.15fr_.85fr]">
-                <Card className="bg-[#0e8b8c] text-white">
-                    <div className="flex items-start justify-between">
-                        <div>
-                            <p className="text-xs font-semibold uppercase tracking-[.12em] text-white/70">
-                                Prochain rendez-vous
-                            </p>
-                            <p className="mt-5 text-2xl font-bold">Lundi 2 Mars à 14:30</p>
-                            <p className="mt-2 text-sm text-white/75">Dr. Aminata Diallo • Médecine Générale</p>
+        <div className="space-y-6">
+            <section className="relative isolate overflow-hidden rounded-[28px] bg-gradient-to-br from-[#073e50] via-[#087d7e] to-[#12a6a0] px-6 py-7 text-white shadow-[0_20px_55px_rgba(8,125,126,0.18)] sm:px-9 sm:py-9">
+                <div className="absolute -right-14 -top-32 -z-10 h-80 w-80 rounded-full border-[1px] border-white/15"/>
+                <div className="absolute -right-2 -top-20 -z-10 h-56 w-56 rounded-full border border-white/10"/>
+                <div className="absolute bottom-[-110px] right-[22%] -z-10 h-48 w-48 rounded-full bg-[#b4f0dc]/10 blur-2xl"/>
+                <div className="flex flex-wrap items-start justify-between gap-5">
+                    <div className="max-w-2xl">
+                        <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-white/85">
+                            Votre espace santé, en un coup d&apos;œil
                         </div>
-                        <CalendarDays className="text-white/65"/>
-                    </div>
-                    <PermissionAction
-                        role="patient"
-                        permission="appointments.create.own"
-                        onClick={() => router.push('/patient/rendez-vous')}
-                        className="mt-6 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#0e8b8c]"
-                    >
-                        Gérer le rendez-vous
-                    </PermissionAction>
-                </Card>
-
-                <Card>
-                    <SectionTitle
-                        role="patient"
-                        permission="exams.read.own"
-                        title="Derniers résultats d'examens"
-                        action="Voir tout"
-                    />
-                    <div className="rounded-xl bg-[#f4faf9] p-4">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <p className="font-semibold text-[#23465b]">Bilan Sanguin Complet</p>
-                                <p className="mt-1 text-xs text-[#8299a1]">Analysé le 22 Février 2026</p>
-                            </div>
-                            <span className="rounded-full bg-[#d6f1e7] px-2.5 py-1 text-[11px] font-semibold text-[#27866b]">
-                                Nouveau
-                            </span>
-                        </div>
-                        <PermissionAction
-                            role="patient"
-                            permission="exams.read.own"
-                            className="mt-4 text-xs font-bold text-[#0e8b8c]"
-                        >
-                            Consulter <ChevronRight className="inline" size={13}/>
-                        </PermissionAction>
-                    </div>
-                </Card>
-            </div>
-
-            <div className="mt-5 grid gap-5 lg:grid-cols-2">
-                <Card>
-                    <SectionTitle
-                        role="patient"
-                        permission="consultations.read.own"
-                        title="Dernières consultations"
-                        action="Historique complet"
-                    />
-                    <List rows={consultations}/>
-                </Card>
-                <Card>
-                    <SectionTitle
-                        role="patient"
-                        permission="prescriptions.read.own"
-                        title="Ordonnances actives"
-                        action="Voir tout"
-                    />
-                    <List rows={prescriptions}/>
-                </Card>
-            </div>
-
-            <Card className="mt-5">
-                <div className="flex items-center justify-between">
-                    <div>
-                        <p className="text-sm font-semibold text-[#23465b]">Mes paiements en attente</p>
-                        <p className="mt-2 text-sm text-[#78909c]">15.000 FCFA en attente de règlement</p>
-                        <p className="mt-1 text-xs text-[#9aadb3]">
-                            Consultation du 10 Février • Tiers Payant non appliqué
+                        <h1 className="mt-5 text-3xl font-semibold tracking-[-0.04em] sm:text-4xl">
+                            Bonjour {displayName}<span className="text-[#b8f1db]">.</span>
+                        </h1>
+                        <p className="mt-3 max-w-xl text-sm leading-6 text-white/75 sm:text-base">
+                            Retrouvez vos rendez-vous, vos examens et les informations essentielles de votre suivi médical.
                         </p>
+                        <div className="mt-6 flex flex-wrap gap-3">
+                            <button
+                                type="button"
+                                onClick={() => router.push('/patient/rendez-vous')}
+                                className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-[#087d7e] shadow-sm transition hover:bg-[#e9fbf5]"
+                            >
+                                <Plus size={16} aria-hidden="true"/>
+                                Prendre rendez-vous
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => void loadDashboardData()}
+                                disabled={loading}
+                                aria-label="Actualiser le tableau de bord"
+                                className="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15 disabled:opacity-60"
+                            >
+                                <RefreshCw size={15} className={loading ? 'animate-spin' : ''} aria-hidden="true"/>
+                                Actualiser
+                            </button>
+                        </div>
                     </div>
-                    <PermissionAction
-                        role="patient"
-                        permission="invoices.pay.own"
-                        className="rounded-xl bg-[#fff0e9] px-4 py-2.5 text-sm font-semibold text-[#dc754f]"
-                    >
-                        Régler
-                    </PermissionAction>
+                    <div className="hidden min-w-48 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-sm sm:block">
+                        <p className="text-xs font-medium text-white/65">Aujourd&apos;hui</p>
+                        <p className="mt-1 text-lg font-semibold capitalize">
+                            {formatPatientDate(new Date().toISOString(), {weekday: 'long', day: 'numeric', month: 'long'})}
+                        </p>
+                        <div className="mt-4 flex items-center gap-2 text-xs text-[#c5f3e5]">
+                            <HeartPulse size={15} aria-hidden="true"/>
+                            Votre santé, à portée de main
+                        </div>
+                    </div>
                 </div>
-            </Card>
-        </>
+            </section>
+
+            {hasErrors && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                    <span>Certaines informations n&apos;ont pas pu être actualisées. Les autres données restent disponibles.</span>
+                    <button type="button" onClick={() => void loadDashboardData()} className="font-semibold underline underline-offset-2">
+                        Réessayer
+                    </button>
+                </div>
+            )}
+
+            <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Résumé de santé">
+                <DashboardMetric
+                    href="/patient/rendez-vous"
+                    icon={CalendarDays}
+                    label="Prochain rendez-vous"
+                    value={loading ? '…' : errors.appointments ? '—' : nextAppointment ? formatPatientDate(nextAppointment.dateHeure, {day: 'numeric', month: 'short'}) : 'Aucun'}
+                    detail={nextAppointment
+                        ? `${nextAppointment.dateHeure.split('T')[1]?.slice(0, 5) ?? ''} • Dr. ${[nextAppointment.prenomMedecin, nextAppointment.nomMedecin].filter(Boolean).join(' ')}`
+                        : errors.appointments ? errors.appointments : 'Planifiez votre prochaine visite'}
+                    tone="teal"
+                />
+                <DashboardMetric
+                    href="/patient/prescriptions"
+                    icon={Pill}
+                    label="Ordonnances actives"
+                    value={loading ? '…' : errors.prescriptions ? '—' : String(activePrescriptions)}
+                    detail={errors.prescriptions ?? 'Prescriptions validées'}
+                    tone="blue"
+                />
+                <DashboardMetric
+                    href="/patient/examens"
+                    icon={FlaskConical}
+                    label="Examens enregistrés"
+                    value={loading ? '…' : errors.exams ? '—' : String(examsCount ?? 0)}
+                    detail={errors.exams ?? 'Demandes et résultats'}
+                    tone="violet"
+                />
+                <DashboardMetric
+                    href="/patient/dossier"
+                    icon={FileHeart}
+                    label="Mon dossier médical"
+                    value={loading ? '…' : errors.record ? '—' : record?.groupeSanguin?.trim() || 'À compléter'}
+                    detail={record?.numeroDossier ? `Dossier ${record.numeroDossier}` : errors.record ?? 'Groupe sanguin'}
+                    tone="rose"
+                />
+            </section>
+
+            <section className="grid gap-5 xl:grid-cols-[1.25fr_.75fr]">
+                <Card className="overflow-hidden p-0">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#edf2f2] px-5 py-4 sm:px-6">
+                        <div>
+                            <p className="text-xs font-semibold uppercase tracking-[.12em] text-[#078486]">À venir</p>
+                            <h2 className="mt-1 text-lg font-bold text-[#183b50]">Votre prochain rendez-vous</h2>
+                        </div>
+                        <Link href="/patient/rendez-vous" className="inline-flex items-center gap-1 text-xs font-semibold text-[#078486] hover:underline">
+                            Mes rendez-vous <ArrowUpRight size={14} aria-hidden="true"/>
+                        </Link>
+                    </div>
+                    <div className="p-5 sm:p-6">
+                        {loading ? (
+                            <div className="animate-pulse space-y-3">
+                                <div className="h-5 w-48 rounded bg-[#e7eef0]"/>
+                                <div className="h-4 w-64 rounded bg-[#e7eef0]"/>
+                            </div>
+                        ) : errors.appointments ? (
+                            <p className="text-sm text-[#9a5c23]">{errors.appointments}</p>
+                        ) : nextAppointment ? (
+                            <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+                                <div className="flex h-24 w-24 shrink-0 flex-col items-center justify-center rounded-2xl bg-[#e9f8f6] text-[#087d7e]">
+                                    <span className="text-xs font-bold uppercase">{formatPatientDate(nextAppointment.dateHeure, {month: 'short'})}</span>
+                                    <span className="mt-0.5 text-3xl font-bold leading-none">{formatPatientDate(nextAppointment.dateHeure, {day: 'numeric'})}</span>
+                                    <span className="mt-1 text-xs font-medium">{formatPatientDate(nextAppointment.dateHeure, {weekday: 'long'})}</span>
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-lg font-bold text-[#183b50]">
+                                        Dr. {[nextAppointment.prenomMedecin, nextAppointment.nomMedecin].filter(Boolean).join(' ')}
+                                    </p>
+                                    <p className="mt-1 text-sm text-[#718894]">{nextAppointment.motif || 'Consultation médicale'}</p>
+                                    <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-[#55717e]">
+                                        <span className="inline-flex items-center gap-1.5"><Clock3 size={14} className="text-[#078486]" aria-hidden="true"/>{nextAppointment.dateHeure.split('T')[1]?.slice(0, 5) ?? 'Heure à confirmer'}</span>
+                                        <span className={`rounded-full px-2.5 py-1 ${nextAppointment.statut === 'CONFIRME' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+                                            {nextAppointment.statut === 'CONFIRME' ? 'Confirmé' : 'En attente de confirmation'}
+                                        </span>
+                                    </div>
+                                </div>
+                                <Link href="/patient/rendez-vous" aria-label="Voir le rendez-vous" className="self-end rounded-xl border border-[#dce9e9] p-2.5 text-[#078486] transition hover:bg-[#f1faf8] sm:self-center">
+                                    <ChevronRight size={18} aria-hidden="true"/>
+                                </Link>
+                            </div>
+                        ) : (
+                            <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+                                <div>
+                                    <p className="font-semibold text-[#23465b]">Pas de rendez-vous à venir</p>
+                                    <p className="mt-1 text-sm text-[#78909c]">Choisissez un créneau avec un médecin du cabinet.</p>
+                                </div>
+                                <Link href="/patient/rendez-vous" className="inline-flex items-center gap-2 rounded-xl bg-[#087d7e] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#066f71]">
+                                    <Plus size={15} aria-hidden="true"/> Réserver
+                                </Link>
+                            </div>
+                        )}
+                    </div>
+                </Card>
+
+                <Card>
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <p className="text-xs font-semibold uppercase tracking-[.12em] text-[#078486]">Accès rapide</p>
+                            <h2 className="mt-1 text-lg font-bold text-[#183b50]">Mes espaces santé</h2>
+                        </div>
+                    </div>
+                    <div className="mt-4 space-y-2">
+                        <QuickLink href="/patient/dossier" icon={FileHeart} title="Dossier médical" description="Antécédents, allergies et documents"/>
+                        <QuickLink href="/patient/prescriptions" icon={Pill} title="Prescriptions" description="Traitements et ordonnances PDF"/>
+                        <QuickLink href="/patient/examens" icon={FlaskConical} title="Examens" description="Suivi et résultats validés"/>
+                    </div>
+                </Card>
+            </section>
+
+            <section className="grid gap-5 lg:grid-cols-2">
+                <Card>
+                    <div className="mb-4 flex items-center justify-between gap-3">
+                        <div>
+                            <p className="text-xs font-semibold uppercase tracking-[.12em] text-[#078486]">Votre parcours</p>
+                            <h2 className="mt-1 text-lg font-bold text-[#183b50]">Consultations récentes</h2>
+                        </div>
+                        <Link href="/patient/dossier" className="text-xs font-semibold text-[#078486] hover:underline">Voir le dossier</Link>
+                    </div>
+                    {loading ? (
+                        <div className="animate-pulse space-y-3"><div className="h-14 rounded-xl bg-[#f0f5f5]"/><div className="h-14 rounded-xl bg-[#f0f5f5]"/></div>
+                    ) : errors.consultations ? (
+                        <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{errors.consultations}</p>
+                    ) : latestConsultation ? (
+                        <div className="space-y-3">
+                            {completedConsultations.slice(0, 2).map((consultation) => (
+                                <div key={consultation.id} className="flex items-start gap-3 rounded-xl bg-[#f7fafb] p-3.5">
+                                    <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#078486]">
+                                        <CheckCircle2 size={17} aria-hidden="true"/>
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate text-sm font-semibold text-[#23465b]">{consultation.motif || 'Consultation médicale'}</p>
+                                        <p className="mt-1 text-xs text-[#78909c]">
+                                            {formatPatientDate(consultation.dateHeure, {day: 'numeric', month: 'long', year: 'numeric'})}
+                                            {consultation.prenomMedecin || consultation.nomMedecin ? ` • Dr. ${[consultation.prenomMedecin, consultation.nomMedecin].filter(Boolean).join(' ')}` : ''}
+                                        </p>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="rounded-xl bg-[#f7fafb] p-5 text-center">
+                            <CalendarDays className="mx-auto text-[#8ba1a8]" size={22} aria-hidden="true"/>
+                            <p className="mt-2 text-sm font-semibold text-[#45616e]">Votre historique apparaîtra ici</p>
+                            <p className="mt-1 text-xs text-[#8299a1]">Les consultations terminées seront ajoutées automatiquement.</p>
+                        </div>
+                    )}
+                </Card>
+
+                <Card className="relative overflow-hidden">
+                    <div className="absolute -right-12 -top-12 h-36 w-36 rounded-full bg-[#e8f7f3]"/>
+                    <div className="relative">
+                        <div className="flex items-center justify-between gap-3">
+                            <div>
+                                <p className="text-xs font-semibold uppercase tracking-[.12em] text-[#078486]">À garder à jour</p>
+                                <h2 className="mt-1 text-lg font-bold text-[#183b50]">Votre profil santé</h2>
+                            </div>
+                            <HeartPulse size={20} className="text-[#078486]" aria-hidden="true"/>
+                        </div>
+                        <div className="mt-4 rounded-xl border border-[#edf2f2] bg-white/80 p-4">
+                            {record && !errors.record ? (
+                                <>
+                                    <div className="flex items-start gap-3">
+                                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e9f8f6] text-[#078486]">
+                                            <ShieldAlert size={17} aria-hidden="true"/>
+                                        </div>
+                                        <div>
+                                            <p className="text-sm font-semibold text-[#23465b]">Allergies connues</p>
+                                            <p className="mt-1 whitespace-pre-wrap text-sm text-[#718894]">{record.allergies?.trim() || 'Aucune information renseignée'}</p>
+                                        </div>
+                                    </div>
+                                    <div className="mt-4 border-t border-[#edf2f2] pt-3">
+                                        <p className="text-xs text-[#8299a1]">Traitements en cours</p>
+                                        <p className="mt-1 whitespace-pre-wrap text-sm text-[#45616e]">{record.traitementsEnCours?.trim() || 'Aucune information renseignée'}</p>
+                                    </div>
+                                </>
+                            ) : errors.record ? (
+                                <p className="text-sm text-[#9a5c23]">{errors.record}</p>
+                            ) : (
+                                <p className="text-sm text-[#78909c]">Chargement des informations de votre dossier…</p>
+                            )}
+                        </div>
+                        <Link href="/patient/dossier" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#078486] hover:underline">
+                            Consulter mon dossier <ArrowUpRight size={15} aria-hidden="true"/>
+                        </Link>
+                    </div>
+                </Card>
+            </section>
+        </div>
+    )
+}
+
+function DashboardMetric({
+    href,
+    icon: Icon,
+    label,
+    value,
+    detail,
+    tone,
+}: {
+    href: string
+    icon: typeof CalendarDays
+    label: string
+    value: string
+    detail: string
+    tone: 'teal' | 'blue' | 'violet' | 'rose'
+}) {
+    const tones = {
+        teal: 'bg-[#e7f7f4] text-[#078486]',
+        blue: 'bg-[#edf3ff] text-[#5576bd]',
+        violet: 'bg-[#f3efff] text-[#8063c8]',
+        rose: 'bg-[#fff0ee] text-[#c96c61]',
+    }
+
+    return (
+        <Link href={href} className="group rounded-2xl border border-[#e7eef0] bg-white p-4 transition hover:-translate-y-0.5 hover:border-[#cbe5e1] hover:shadow-[0_10px_28px_rgba(30,76,95,0.07)] sm:p-5">
+            <div className="flex items-start justify-between gap-3">
+                <span className={`flex h-10 w-10 items-center justify-center rounded-xl ${tones[tone]}`}>
+                    <Icon size={18} aria-hidden="true"/>
+                </span>
+                <ArrowUpRight size={16} className="text-[#a5b8bd] transition group-hover:text-[#078486]" aria-hidden="true"/>
+            </div>
+            <p className="mt-4 text-xs font-medium text-[#8299a1]">{label}</p>
+            <p className="mt-1 truncate text-xl font-bold text-[#183b50]">{value}</p>
+            <p className="mt-1 truncate text-xs text-[#8299a1]">{detail}</p>
+        </Link>
+    )
+}
+
+function QuickLink({
+    href,
+    icon: Icon,
+    title,
+    description,
+}: {
+    href: string
+    icon: typeof FileHeart
+    title: string
+    description: string
+}) {
+    return (
+        <Link href={href} className="group flex items-center gap-3 rounded-xl p-3 transition hover:bg-[#f2f9f8]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#e9f8f6] text-[#078486]">
+                <Icon size={17} aria-hidden="true"/>
+            </span>
+            <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-[#23465b]">{title}</span>
+                <span className="mt-0.5 block truncate text-xs text-[#8299a1]">{description}</span>
+            </span>
+            <ChevronRight size={16} className="text-[#a5b8bd] transition group-hover:translate-x-0.5 group-hover:text-[#078486]" aria-hidden="true"/>
+        </Link>
     )
 }
 
@@ -527,7 +835,7 @@ function Intro({role, user}: {role: UserRole; user?: AuthenticatedUser | null}) 
 function DashboardContent({role, user}: {role: UserRole; user: AuthenticatedUser | null}) {
     switch (role) {
         case 'patient':
-            return <PatientDashboard/>
+            return <PatientDashboard user={user}/>
         case 'medecin':
             return <DoctorDashboard user={user}/>
         case 'secretariat':

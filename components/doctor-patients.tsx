@@ -366,6 +366,22 @@ export function DoctorPatients({
                 const created = await startConsultation(patient.startableAppointmentId)
                 router.push(`/medecin/consultations?consultationId=${created.id}`)
             } catch (error) {
+                if (error instanceof ApiError && error.status === 409) {
+                    try {
+                        const existingConsultations = await listDoctorConsultations()
+                        const existing = existingConsultations.find(
+                            (consultation) =>
+                                consultation.rendezVousId === patient.startableAppointmentId,
+                        )
+                        if (existing) {
+                            router.push(`/medecin/consultations?consultationId=${existing.id}`)
+                            return
+                        }
+                    } catch (recoveryError) {
+                        setTabError(errorMessage(recoveryError))
+                        return
+                    }
+                }
                 setTabError(errorMessage(error))
             } finally {
                 setIsStartingConsultation(false)
