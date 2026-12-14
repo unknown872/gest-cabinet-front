@@ -253,6 +253,32 @@ export function DoctorConsultations({
             setSelectedRdvToStart('')
             setStatusMessage('La consultation a été démarrée en direct.')
         } catch (error) {
+            if (error instanceof ApiError && error.status === 409) {
+                try {
+                    const existingConsultations = await listDoctorConsultations()
+                    const existing = existingConsultations.find(
+                        (consultation) => consultation.rendezVousId === rendezVousId,
+                    )
+                    if (existing) {
+                        setConsultations((current) => [
+                            existing,
+                            ...current.filter((consultation) => consultation.id !== existing.id),
+                        ])
+                        setSelectedConsultationId(existing.id)
+                        populateForm(existing)
+                        setSelectedRdvToStart('')
+                        setStatusMessage(
+                            existing.statut === 'EN_COURS'
+                                ? 'Cette consultation était déjà démarrée.'
+                                : 'Une consultation existe déjà pour ce rendez-vous ; elle a été ouverte.',
+                        )
+                        return
+                    }
+                } catch (recoveryError) {
+                    setActionError(errorMessage(recoveryError))
+                    return
+                }
+            }
             setActionError(errorMessage(error))
         } finally {
             setIsStarting(false)

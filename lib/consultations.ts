@@ -27,6 +27,21 @@ export type DoctorConsultation = {
     dateNaissancePatient: string | null
 }
 
+export type PatientConsultation = {
+    id: number
+    dateHeure: string
+    motif: string | null
+    observations: string | null
+    diagnostic: string | null
+    tension: number | null
+    poids: number | null
+    temperature: number | null
+    statut: ConsultationStatus
+    rendezVousId: number
+    nomMedecin: string
+    prenomMedecin: string
+}
+
 export type ConsultationUpdateInput = {
     motif?: string
     observations?: string
@@ -88,6 +103,19 @@ async function request(url: string, init?: RequestInit): Promise<Response> {
         throw new ApiError(await readErrorMessage(response), response.status)
     }
     return response
+}
+
+/**
+ * GET /api/backend/consultations
+ * Liste l'historique des consultations du patient connecté.
+ */
+export async function listMyConsultations(): Promise<PatientConsultation[]> {
+    const response = await request('/api/backend/consultations')
+    const body: unknown = unwrapApiResponse(await response.json())
+    if (!Array.isArray(body)) {
+        throw new ApiError('La réponse du serveur est invalide.', response.status)
+    }
+    return body as PatientConsultation[]
 }
 
 /**

@@ -110,6 +110,15 @@ export async function listDoctorExams(statut?: ExamStatus): Promise<ExamRequest[
 }
 
 /**
+ * GET /api/backend/examens/mes-examens
+ * Liste les demandes et résultats d'examens du patient connecté.
+ */
+export async function listMyExams(): Promise<ExamRequest[]> {
+    const response = await requestJson('/api/backend/examens/mes-examens')
+    return unwrapExamList(response)
+}
+
+/**
  * GET /api/backend/examens/consultation/{consultationId}
  * Liste les demandes d'examens associées à une consultation donnée.
  */

@@ -138,6 +138,15 @@ export async function listDoctorPrescriptions(): Promise<Prescription[]> {
 }
 
 /**
+ * GET /api/backend/prescriptions/mes-prescriptions
+ * Liste les ordonnances validées du patient connecté.
+ */
+export async function listMyPrescriptions(): Promise<Prescription[]> {
+    const response = await request('/api/backend/prescriptions/mes-prescriptions')
+    return unwrapPrescriptionList(response)
+}
+
+/**
  * GET /api/backend/prescriptions/consultation/{consultationId}
  * Liste les prescriptions associées à une consultation donnée.
  */

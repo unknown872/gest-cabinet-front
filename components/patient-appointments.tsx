@@ -53,7 +53,7 @@ const QUICK_MOTIFS = [
 
 const AVATAR_TONES = [
     'bg-[#dff4f4] text-[#0b898a]',
-    'bg-[#e0f2fe] text-[#0369a1]',
+    'bg-[#e6f6f5] text-[#087e80]',
     'bg-[#dcfce7] text-[#15803d]',
     'bg-[#fef3c7] text-[#b45309]',
 ]
@@ -145,7 +145,7 @@ function getStatusBadge(status: AppointmentStatus): {label: string; className: s
         case 'PLANIFIE':
             return {label: 'En attente', className: 'bg-[#fef3c7] text-[#b45309]'}
         case 'HONORE_PRESENT':
-            return {label: 'Honoré', className: 'bg-[#e0f2fe] text-[#0369a1]'}
+            return {label: 'Honoré', className: 'bg-[#e6f6f5] text-[#087e80]'}
         case 'ANNULE':
             return {label: 'Annulé', className: 'bg-red-50 text-red-700'}
         case 'ABSENT':
@@ -174,6 +174,7 @@ export function PatientAppointments() {
     const [appointments, setAppointments] = useState<PatientAppointment[]>([])
     const [isLoading, setIsLoading] = useState(true)
     const [loadError, setLoadError] = useState('')
+    const [doctorLoadError, setDoctorLoadError] = useState('')
 
     const [viewMode, setViewMode] = useState<ViewMode>('list')
     const [activeTab, setActiveTab] = useState<ListTab>('upcoming')
@@ -205,18 +206,24 @@ export function PatientAppointments() {
     async function loadInitialData() {
         setIsLoading(true)
         setLoadError('')
-        try {
-            const [loadedDoctors, loadedAppointments] = await Promise.all([
-                listDoctors(),
-                listMyAppointments(),
-            ])
-            setDoctors(loadedDoctors.filter((doc) => doc != null))
-            setAppointments(loadedAppointments.filter((rdv) => rdv != null))
-        } catch (error) {
-            setLoadError(errorMessage(error))
-        } finally {
-            setIsLoading(false)
+        setDoctorLoadError('')
+        const [doctorsResult, appointmentsResult] = await Promise.allSettled([
+            listDoctors(),
+            listMyAppointments(),
+        ])
+
+        if (doctorsResult.status === 'fulfilled') {
+            setDoctors(doctorsResult.value)
+        } else {
+            setDoctorLoadError(errorMessage(doctorsResult.reason))
         }
+
+        if (appointmentsResult.status === 'fulfilled') {
+            setAppointments(appointmentsResult.value)
+        } else {
+            setLoadError(errorMessage(appointmentsResult.reason))
+        }
+        setIsLoading(false)
     }
 
     useEffect(() => {
@@ -449,7 +456,7 @@ export function PatientAppointments() {
                         <button
                             type="button"
                             onClick={startNewBooking}
-                            className="inline-flex items-center gap-2 rounded-xl bg-[#007acc] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(0,122,204,0.2)] transition hover:bg-[#0266ad]"
+                            className="inline-flex items-center gap-2 rounded-xl bg-[#078486] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(7,132,134,0.2)] transition hover:bg-[#066f71]"
                         >
                             <Plus size={15} aria-hidden="true" /> Prendre un rendez-vous
                         </button>
@@ -477,7 +484,7 @@ export function PatientAppointments() {
                             onClick={() => setActiveTab('upcoming')}
                             className={`pb-3 text-xs font-semibold transition-colors ${
                                 activeTab === 'upcoming'
-                                    ? 'border-b-2 border-[#007acc] text-[#007acc]'
+                                    ? 'border-b-2 border-[#078486] text-[#078486]'
                                     : 'text-[#78909c] hover:text-[#183b50]'
                             }`}
                         >
@@ -488,7 +495,7 @@ export function PatientAppointments() {
                             onClick={() => setActiveTab('history')}
                             className={`pb-3 text-xs font-semibold transition-colors ${
                                 activeTab === 'history'
-                                    ? 'border-b-2 border-[#007acc] text-[#007acc]'
+                                    ? 'border-b-2 border-[#078486] text-[#078486]'
                                     : 'text-[#78909c] hover:text-[#183b50]'
                             }`}
                         >
@@ -513,7 +520,7 @@ export function PatientAppointments() {
                                 <button
                                     type="button"
                                     onClick={startNewBooking}
-                                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#007acc] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0266ad]"
+                                    className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#078486] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#066f71]"
                                 >
                                     <Plus size={15} aria-hidden="true" /> Prendre un rendez-vous
                                 </button>
@@ -569,7 +576,7 @@ export function PatientAppointments() {
                                                             <button
                                                                 type="button"
                                                                 onClick={() => startEditAppointment(item)}
-                                                                className="rounded-lg border border-[#d8e3e8] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#007acc] transition hover:border-[#007acc] hover:bg-[#f0f9ff]"
+                                                                className="rounded-lg border border-[#d8e3e8] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#078486] transition hover:border-[#078486] hover:bg-[#eff8f7]"
                                                             >
                                                                 Modifier
                                                             </button>
@@ -596,7 +603,7 @@ export function PatientAppointments() {
                         </div>
                     )}
 
-                    <div className="mt-5 flex items-center gap-2.5 rounded-xl border border-[#cce7f8] bg-[#e6f4fe] px-4 py-3 text-xs font-medium text-[#007acc]">
+                    <div className="mt-5 flex items-center gap-2.5 rounded-xl border border-[#ccebe7] bg-[#e7f7f4] px-4 py-3 text-xs font-medium text-[#078486]">
                         <Info size={16} className="shrink-0" aria-hidden="true" />
                         <span>
                             Pour toute urgence médicale, veuillez contacter directement le cabinet par téléphone.
@@ -626,6 +633,15 @@ export function PatientAppointments() {
                         </Button>
                     </div>
 
+                    {step === 1 && doctorLoadError && (
+                        <Alert className="mb-5">
+                            <p>{doctorLoadError}</p>
+                            <Button variant="outline" className="mt-3" onClick={() => void loadInitialData()}>
+                                Recharger les médecins
+                            </Button>
+                        </Alert>
+                    )}
+
                     {/* Stepper 1 -> 2 -> 3 */}
                     <ol className="mb-7 flex flex-wrap items-center gap-3 text-xs font-semibold">
                         <li className="flex items-center gap-2.5">
@@ -637,13 +653,13 @@ export function PatientAppointments() {
                                 <span
                                     className={`flex size-7 items-center justify-center rounded-full text-xs font-bold ${
                                         step === 1
-                                            ? 'bg-[#007acc] text-white'
-                                            : 'bg-[#dff0ff] text-[#007acc]'
+                                            ? 'bg-[#078486] text-white'
+                                            : 'bg-[#e6f6f5] text-[#078486]'
                                     }`}
                                 >
                                     {step > 1 ? <Check size={14} /> : '1'}
                                 </span>
-                                <span className={step === 1 ? 'text-[#007acc]' : 'text-[#183b50]'}>
+                                <span className={step === 1 ? 'text-[#078486]' : 'text-[#183b50]'}>
                                     Choisir un médecin
                                 </span>
                             </button>
@@ -661,15 +677,15 @@ export function PatientAppointments() {
                                 <span
                                     className={`flex size-7 items-center justify-center rounded-full text-xs font-bold ${
                                         step === 2
-                                            ? 'bg-[#007acc] text-white'
+                                            ? 'bg-[#078486] text-white'
                                             : step > 2
-                                              ? 'bg-[#dff0ff] text-[#007acc]'
+                                              ? 'bg-[#e6f6f5] text-[#078486]'
                                               : 'bg-[#e7eef0] text-[#78909c]'
                                     }`}
                                 >
                                     {step > 2 ? <Check size={14} /> : '2'}
                                 </span>
-                                <span className={step === 2 ? 'text-[#007acc]' : 'text-[#64748b]'}>
+                                <span className={step === 2 ? 'text-[#078486]' : 'text-[#64748b]'}>
                                     Choisir un créneau
                                 </span>
                             </button>
@@ -681,13 +697,13 @@ export function PatientAppointments() {
                             <span
                                 className={`flex size-7 items-center justify-center rounded-full text-xs font-bold ${
                                     step === 3
-                                        ? 'bg-[#007acc] text-white'
+                                        ? 'bg-[#078486] text-white'
                                         : 'bg-[#e7eef0] text-[#78909c]'
                                 }`}
                             >
                                 3
                             </span>
-                            <span className={step === 3 ? 'text-[#007acc]' : 'text-[#64748b]'}>
+                            <span className={step === 3 ? 'text-[#078486]' : 'text-[#64748b]'}>
                                 Confirmer la demande
                             </span>
                         </li>
@@ -763,7 +779,7 @@ export function PatientAppointments() {
                                         return (
                                             <article
                                                 key={doctor.id}
-                                                className="flex flex-col justify-between rounded-2xl border border-[#e7eef0] bg-white p-5 shadow-[0_4px_18px_rgba(30,76,95,0.03)] transition hover:border-[#b9d9eb] hover:shadow-md"
+                                                className="flex flex-col justify-between rounded-2xl border border-[#e7eef0] bg-white p-5 shadow-[0_4px_18px_rgba(30,76,95,0.03)] transition hover:border-[#bfe2df] hover:shadow-md"
                                             >
                                                 <div>
                                                     <div className="flex items-center gap-3.5">
@@ -808,7 +824,7 @@ export function PatientAppointments() {
                                                     <button
                                                         type="button"
                                                         onClick={() => handleSelectDoctor(doctor)}
-                                                        className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#007acc] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0266ad]"
+                                                        className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#078486] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#066f71]"
                                                     >
                                                         Choisir <ArrowRight size={14} aria-hidden="true" />
                                                     </button>
@@ -825,11 +841,11 @@ export function PatientAppointments() {
                         <div className="space-y-6">
                             <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#e7eef0] bg-white p-5 shadow-[0_4px_18px_rgba(30,76,95,0.03)]">
                                 <div className="flex items-center gap-3.5">
-                                    <div className="flex size-12 items-center justify-center rounded-full bg-[#dff0ff] text-sm font-bold text-[#007acc]">
+                                    <div className="flex size-12 items-center justify-center rounded-full bg-[#e6f6f5] text-sm font-bold text-[#078486]">
                                         <Stethoscope size={20} aria-hidden="true" />
                                     </div>
                                     <div>
-                                        <p className="text-xs font-semibold text-[#007acc]">Praticien sélectionné</p>
+                                        <p className="text-xs font-semibold text-[#078486]">Praticien sélectionné</p>
                                         <h2 className="text-base font-bold text-[#183b50]">
                                             Dr. {selectedDoctor.prenom} {selectedDoctor.nom}
                                         </h2>
@@ -871,8 +887,8 @@ export function PatientAppointments() {
                                                                 onClick={() => handleDateChange(dateIso)}
                                                                 className={`rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                                                                     isSelected
-                                                                        ? 'border-[#007acc] bg-[#007acc] text-white shadow-xs'
-                                                                        : 'border-[#d8e3e8] bg-[#f8fbfc] text-[#183b50] hover:border-[#007acc] hover:bg-[#f0f9ff]'
+                                                                        ? 'border-[#078486] bg-[#078486] text-white shadow-xs'
+                                                                        : 'border-[#d8e3e8] bg-[#f8fbfc] text-[#183b50] hover:border-[#078486] hover:bg-[#eff8f7]'
                                                                 }`}
                                                             >
                                                                 {capitalize(
@@ -947,8 +963,8 @@ export function PatientAppointments() {
                                                             onClick={() => setSelectedSlot(slotIso)}
                                                             className={`flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-semibold transition ${
                                                                 active
-                                                                    ? 'border-[#007acc] bg-[#007acc] text-white shadow-xs'
-                                                                    : 'border-[#d8e3e8] bg-white text-[#183b50] hover:border-[#007acc] hover:bg-[#f0f9ff]'
+                                                                    ? 'border-[#078486] bg-[#078486] text-white shadow-xs'
+                                                                    : 'border-[#d8e3e8] bg-white text-[#183b50] hover:border-[#078486] hover:bg-[#eff8f7]'
                                                             }`}
                                                         >
                                                             <Clock3 size={13} aria-hidden="true" />
@@ -964,7 +980,7 @@ export function PatientAppointments() {
                                                 type="button"
                                                 disabled={!selectedSlot}
                                                 onClick={() => setStep(3)}
-                                                className="inline-flex items-center gap-2 rounded-xl bg-[#007acc] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0266ad] disabled:cursor-not-allowed disabled:opacity-50"
+                                                className="inline-flex items-center gap-2 rounded-xl bg-[#078486] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#066f71] disabled:cursor-not-allowed disabled:opacity-50"
                                             >
                                                 Continuer <ArrowRight size={14} aria-hidden="true" />
                                             </button>
@@ -1003,7 +1019,7 @@ export function PatientAppointments() {
                                 </div>
                                 <div>
                                     <p className="text-[11px] font-semibold uppercase text-[#78909c]">Horaire</p>
-                                    <p className="mt-1 text-sm font-bold text-[#007acc]">
+                                    <p className="mt-1 text-sm font-bold text-[#078486]">
                                         {formatAppointmentTime(selectedSlot)}
                                     </p>
                                 </div>
@@ -1020,8 +1036,8 @@ export function PatientAppointments() {
                                                 onClick={() => setMotif(suggestion)}
                                                 className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
                                                     motif === suggestion
-                                                        ? 'border-[#007acc] bg-[#dff0ff] text-[#007acc]'
-                                                        : 'border-[#e7eef0] bg-[#f8fbfc] text-[#5f7a86] hover:border-[#007acc]'
+                                                        ? 'border-[#078486] bg-[#e6f6f5] text-[#078486]'
+                                                        : 'border-[#e7eef0] bg-[#f8fbfc] text-[#5f7a86] hover:border-[#078486]'
                                                 }`}
                                             >
                                                 {suggestion}
@@ -1064,7 +1080,7 @@ export function PatientAppointments() {
                                 <button
                                     type="submit"
                                     disabled={isSubmitting}
-                                    className="inline-flex items-center gap-2 rounded-xl bg-[#007acc] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(0,122,204,0.2)] transition hover:bg-[#0266ad] disabled:cursor-not-allowed disabled:opacity-60"
+                                    className="inline-flex items-center gap-2 rounded-xl bg-[#078486] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(7,132,134,0.2)] transition hover:bg-[#066f71] disabled:cursor-not-allowed disabled:opacity-60"
                                 >
                                     {isSubmitting
                                         ? 'Confirmation en cours…'
