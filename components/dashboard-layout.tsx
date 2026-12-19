@@ -81,7 +81,6 @@ function Sidebar({
         <aside className={`fixed inset-y-0 left-0 z-40 flex h-screen min-h-0 w-64 shrink-0 flex-col overflow-hidden border-r border-[#e6eef0] bg-white px-5 py-6 transition-transform lg:sticky lg:top-0 lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
             <div className="mb-10 flex items-center justify-between"><Brand/><button aria-label="Fermer le menu" onClick={onClose} className="lg:hidden"><X size={20}/></button></div>
             <div className="min-h-0 flex-1 overflow-y-auto">
-                <div className="mb-5 flex items-center gap-3 rounded-2xl bg-[#f0f9f8] p-3"><div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#bde9e5] text-sm font-bold text-[#087d7e]">{displayName.split(' ').map((part) => part[0]).slice(0, 2).join('')}</div><div className="min-w-0"><p className="truncate text-sm font-semibold text-[#183b50]">{displayName}</p><p className="truncate text-xs text-[#74909a]">{roleData[role].subtitle}</p></div></div>
                 <nav className="space-y-1" aria-label="Navigation principale">
                     {navigation.map(({href, label, icon}) => {
                         const Icon = icons[icon]
