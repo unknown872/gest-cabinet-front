@@ -179,9 +179,28 @@ export async function registerUser(payload: RegisterPayload) {
     }
 
     if (!response.ok) {
-        throw new Error(response.status >= 500
+        let message = response.status >= 500
             ? 'Impossible de contacter le serveur. Veuillez réessayer plus tard.'
-            : 'Impossible de créer ce compte. Vérifiez les informations saisies puis réessayez.')
+            : 'Impossible de créer ce compte. Vérifiez les informations saisies puis réessayez.'
+        if (response.status < 500) {
+            try {
+                const body: unknown = await response.json()
+                if (typeof body === 'object' && body !== null && !Array.isArray(body)) {
+                    const record = body as {message?: unknown; errors?: unknown}
+                    if (typeof record.message === 'string' && record.message.trim()) {
+                        message = record.message
+                    } else if (Array.isArray(record.errors)) {
+                        const errors = record.errors.filter(
+                            (item): item is string => typeof item === 'string' && Boolean(item.trim()),
+                        )
+                        if (errors.length > 0) message = errors.join(' • ')
+                    }
+                }
+            } catch {
+                // Le serveur peut renvoyer une réponse sans corps JSON.
+            }
+        }
+        throw new Error(message)
     }
 }
 

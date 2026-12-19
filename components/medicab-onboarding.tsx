@@ -4,6 +4,7 @@ import {useState} from 'react'
 import {useRouter} from 'next/navigation'
 import {ArrowLeft, ArrowRight, Eye, EyeOff, ShieldCheck} from 'lucide-react'
 import {registerUser, type RegisterPayload} from '@/lib/auth'
+import {MedicabBrand} from '@/components/medicab-brand'
 
 const steps = ['Personnel', 'Identifiants', 'Confirmation']
 
@@ -32,15 +33,7 @@ const initialProfile: Profile = {
 }
 
 function Brand() {
-    return (
-        <div className="flex items-center gap-2.5 text-[#102f4c]">
-            <div
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#dff4f4] text-sm font-bold text-[#0e8b8c]">M
-            </div>
-            <span className="text-[22px] font-bold tracking-[-0.04em]">Médi<span
-                className="text-[#0e8b8c]">Cab</span></span>
-        </div>
-    )
+    return <MedicabBrand className="h-20 w-auto"/>
 }
 
 function Progress({current}: { current: number }) {
@@ -92,7 +85,8 @@ function PasswordField({label, value, onChange}: { label: string; value: string;
             <span className="relative block">
         <input
             className="h-12 w-full rounded-xl border border-[#d8e3e8] bg-white px-4 pr-12 text-sm text-[#18374d] outline-none transition focus:border-[#0e8b8c] focus:ring-4 focus:ring-[#0e8b8c]/10"
-            value={value} onChange={(event) => onChange(event.target.value)} type={visible ? 'text' : 'password'}/>
+            value={value} onChange={(event) => onChange(event.target.value)} type={visible ? 'text' : 'password'}
+            placeholder={label === 'Mot de passe' ? 'Saisir un mot de passe' : 'Confirmer le mot de passe'}/>
         <button type="button" aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                 onClick={() => setVisible(!visible)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-[#90a3ae] hover:text-[#0e8b8c]">
@@ -106,11 +100,11 @@ function PasswordField({label, value, onChange}: { label: string; value: string;
 function SidePanel({screen}: { screen: 'signup' | 'login' }) {
     return (
         <aside
-            className="relative hidden min-h-screen overflow-hidden bg-[#eaf8f7] lg:flex lg:w-[43%] lg:flex-col lg:justify-between lg:p-14">
+            className="signup-layout__aside relative hidden min-h-screen overflow-hidden bg-[#eaf8f7] lg:flex lg:w-[43%] lg:flex-col lg:justify-between lg:p-14">
             <div className="absolute -right-24 top-20 h-72 w-72 rounded-full bg-[#d3f1ef] opacity-70"/>
             <div
                 className="absolute -bottom-20 -left-24 h-80 w-80 rounded-full border-[42px] border-[#d9f3f1] opacity-80"/>
-            <div className="relative z-10"><Brand/></div>
+            <div className="relative z-10 flex justify-center items-center"><Brand/></div>
             <div className="relative z-10 max-w-md pb-8">
                 <div
                     className="mb-7 flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-[#0e8b8c] shadow-sm">
@@ -196,18 +190,20 @@ export function MedicabOnboarding() {
     }
 
     const goBack = () => setStep((current) => Math.max(current - 1, 0))
-    return <main className="min-h-screen bg-[#f8fbfc]">
-        <div className="flex min-h-screen"><SidePanel screen="signup"/>
-            <section className="flex flex-1 items-center justify-center px-6 py-10">
+    return <main className="signup-layout min-h-screen bg-[#f8fbfc]">
+        <div className="signup-layout__panels flex min-h-screen">
+            <SidePanel screen="signup"/>
+            <section className="signup-layout__form flex flex-1 items-center justify-center px-6 py-10">
                 <div className="w-full max-w-[520px]">
-                    <div className="mb-10 lg:hidden"><Brand/></div>
+                    <div className="mb-10 lg:hidden flex justify-center items-center"><Brand/></div>
                     <Progress current={step}/>{step === 0 && <div>
                     <div className="mb-8"><h1
                         className="text-3xl font-semibold tracking-[-0.04em] text-[#123a53]">Informations
                         personnelles</h1><p className="mt-3 text-sm leading-6 text-[#78909c]">Commençons par faire
                         connaissance pour configurer votre dossier médical.</p></div>
-                    <div className="grid gap-5 sm:grid-cols-2"><Field label="Prénom" value={profile.firstName}
+                    <div className="grid gap-5 sm:grid-cols-2"><Field label="Prénom" placeholder="Ex. Aïssatou" value={profile.firstName}
                                                                       onChange={update('firstName')}/><Field label="Nom"
+                                                                                                             placeholder="Ex. Diallo"
                                                                                                              value={profile.lastName}
                                                                                                              onChange={update('lastName')}/><label
                         className="block space-y-2"><span
@@ -220,9 +216,9 @@ export function MedicabOnboarding() {
                     </select></label>
                         <Field label="Date de naissance" value={profile.dateOfBirth}
                                onChange={update('dateOfBirth')} type="date"/>
-                        <div className="sm:col-span-2"><Field label="Numéro de téléphone" value={profile.phone}
+                        <div className="sm:col-span-2"><Field label="Numéro de téléphone" placeholder="+221 77 000 00 00" value={profile.phone}
                                                               onChange={update('phone')}/></div>
-                        <div className="sm:col-span-2"><Field label="Adresse" value={profile.address}
+                        <div className="sm:col-span-2"><Field label="Adresse" placeholder="Ex. 12, rue de la Paix" value={profile.address}
                                                               onChange={update('address')}/></div>
                     </div>
                 </div>}{step === 1 && <div>
@@ -230,7 +226,7 @@ export function MedicabOnboarding() {
                         className="text-3xl font-semibold tracking-[-0.04em] text-[#123a53]">Informations de
                         connexion</h1><p className="mt-3 text-sm leading-6 text-[#78909c]">Sécurisez l&apos;accès à
                         votre espace patient en configurant vos identifiants MédiCab.</p></div>
-                    <div className="space-y-5"><Field label="Adresse e-mail" value={profile.email}
+                    <div className="space-y-5"><Field label="Adresse e-mail" placeholder="nom@exemple.com" value={profile.email}
                                                       onChange={update('email')} type="email"/><PasswordField
                         label="Mot de passe" value={profile.password} onChange={update('password')}/><PasswordField
                         label="Confirmation du mot de passe" value={profile.confirmPassword}

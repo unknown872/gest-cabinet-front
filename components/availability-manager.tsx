@@ -29,6 +29,7 @@ import {
     type Availability,
     type AvailabilityInput,
 } from '@/lib/availability'
+import {showSuccessToast} from '@/lib/toast'
 
 const SLOT_DURATIONS = [10, 15, 20, 30, 45, 60]
 const ROW_HEIGHT = 60 // px par heure
@@ -180,9 +181,11 @@ export function AvailabilityManager() {
                 setAvailabilities((current) =>
                     current.map((item) => (item.id === updated.id ? updated : item)),
                 )
+                showSuccessToast('La disponibilité a été modifiée.')
             } else {
                 const created = await createAvailability(input)
                 setAvailabilities((current) => [...current, created])
+                showSuccessToast('La disponibilité a été créée.')
             }
             setFormOpen(false)
         } catch (error) {
@@ -201,6 +204,7 @@ export function AvailabilityManager() {
             await deleteAvailability(deletedId)
             setAvailabilities((current) => current.filter((item) => item.id !== deletedId))
             setToDelete(null)
+            showSuccessToast('La disponibilité a été supprimée.')
         } catch (error) {
             setDeleteError(errorMessage(error))
         } finally {
@@ -236,7 +240,7 @@ export function AvailabilityManager() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5">
                     <div className="inline-flex rounded-xl border border-[#e7eef0] bg-white p-1 shadow-xs">
-                        <span className="rounded-lg bg-[#dff0ff] px-3.5 py-1.5 text-xs font-semibold text-[#1d6fb8]">
+                        <span className="rounded-lg bg-[#e4f6f4] px-3.5 py-1.5 text-xs font-semibold text-[#087e80]">
                             Semaine
                         </span>
                     </div>

@@ -25,6 +25,7 @@ export type DashboardPermission =
     | 'references.manage'
     | 'audit.read'
     | 'statistics.read'
+    | 'profile.manage'
 
 export type DashboardIcon =
     | 'activity'
@@ -81,6 +82,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly DashboardPermission[]> 
         'consultations.read.own',
         'invoices.read.own',
         'invoices.pay.own',
+        'profile.manage',
     ],
     medecin: [
         'dashboard.view',
@@ -89,6 +91,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly DashboardPermission[]> 
         'consultations.manage',
         'prescriptions.manage',
         'exams.manage',
+        'profile.manage',
     ],
     secretariat: [
         'dashboard.view',
@@ -97,6 +100,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly DashboardPermission[]> 
         'appointments.manage',
         'appointments.create',
         'invoices.manage',
+        'profile.manage',
     ],
     admin: [
         'dashboard.view',
@@ -106,6 +110,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, readonly DashboardPermission[]> 
         'invoices.manage',
         'audit.read',
         'statistics.read',
+        'profile.manage',
     ],
 }
 
@@ -155,6 +160,10 @@ function matchesDashboardPath(href: string, pathname: string): boolean {
 }
 
 export function getDashboardPagePermission(pathname: string): DashboardPermission | null {
+    if (/^\/(patient|medecin|secretariat|admin)\/parametres(?:\/mot-de-passe)?$/.test(pathname)) {
+        return 'profile.manage'
+    }
+
     const items = Object.values(DASHBOARD_NAVIGATION).flat()
     const matchingItem = items
         .filter((item) => matchesDashboardPath(item.href, pathname))
@@ -168,6 +177,9 @@ export function canAccessDashboardPath(role: UserRole, pathname: string): boolea
 }
 
 export function getDashboardPageTitle(role: UserRole, pathname: string): string {
+    if (pathname === `/${role}/parametres/mot-de-passe`) return 'Sécurité du compte'
+    if (pathname === `/${role}/parametres`) return 'Paramètres'
+
     const item = DASHBOARD_NAVIGATION[role]
         .filter((entry) => matchesDashboardPath(entry.href, pathname))
         .sort((left, right) => right.href.length - left.href.length)[0]

@@ -27,6 +27,7 @@ import {
     type Doctor,
     type SecretaryPatient,
 } from '@/lib/appointments-patient'
+import {showSuccessToast} from '@/lib/toast'
 
 const WEEKDAYS = [
     {value: 1, label: 'Lundi'},
@@ -283,6 +284,7 @@ export function SecretariatAppointments() {
             setCurrentPage(1)
             setIsBookingOpen(false)
             resetBookingForm()
+            showSuccessToast('Le rendez-vous a été créé.')
         } catch (error) {
             setBookingError(error instanceof Error ? error.message : 'Impossible de créer le rendez-vous.')
         } finally {
@@ -321,6 +323,9 @@ export function SecretariatAppointments() {
             const statut = await changeAppointmentStatus(appointmentId, action)
             setAppointments((items) => items.map((appointment) =>
                 appointment.id === appointmentId ? {...appointment, statut} : appointment))
+            showSuccessToast(action === 'confirm'
+                ? 'Le rendez-vous a été confirmé.'
+                : 'Le rendez-vous a été annulé.')
         } catch (error) {
             setActionErrors((errors) => ({
                 ...errors,
@@ -349,7 +354,7 @@ export function SecretariatAppointments() {
                         setIsBookingOpen(true)
                     }}
                     aria-haspopup="dialog"
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0e8b8c] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#087879]"
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0e8b8c] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0a7778]"
                 >
                     <Plus size={17}/>
                     Nouveau rendez-vous
@@ -494,6 +499,7 @@ export function SecretariatAppointments() {
                                 value={bookingNotes}
                                 onChange={(event) => setBookingNotes(event.target.value)}
                                 rows={2}
+                                placeholder="Ajoutez une précision utile pour le rendez-vous…"
                                 className="w-full rounded-lg border border-[#dce7e9] px-3 py-2.5 text-sm text-[#23465b] outline-none focus:border-[#0e8b8c]"
                             />
                         </div>
@@ -511,7 +517,7 @@ export function SecretariatAppointments() {
                                 type="submit"
                                 disabled={isCreatingAppointment || isLoadingDoctors || isLoadingPatients || isLoadingSlots
                                     || Boolean(doctorLoadError || patientLoadError) || !patientOptions.length || !doctors.length}
-                                className="rounded-lg bg-[#0e8b8c] px-4 py-2 text-sm font-semibold text-white hover:bg-[#087879] disabled:cursor-not-allowed disabled:opacity-50"
+                                className="rounded-lg bg-[#0e8b8c] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0a7778] disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {isCreatingAppointment ? 'Enregistrement…' : 'Créer et confirmer'}
                             </button>
@@ -633,7 +639,7 @@ export function SecretariatAppointments() {
                                                             type="button"
                                                             onClick={() => handleStatusChange(appointment.id, 'confirm')}
                                                             disabled={updatingAppointmentId !== null}
-                                                            className="rounded-lg bg-[#e4f6f4] px-3 py-1.5 text-xs font-semibold text-[#0b898a] disabled:opacity-50"
+                                                            className="rounded-lg bg-[#e4f6f4] px-3 py-1.5 text-xs font-semibold text-[#0e8b8c] disabled:opacity-50"
                                                         >
                                                             {isUpdating ? 'Mise à jour…' : 'Confirmer'}
                                                         </button>
@@ -704,9 +710,9 @@ function PlanningStat({icon: Icon, label, value, tone = 'teal'}: {
     tone?: 'teal' | 'orange' | 'blue'
 }) {
     const colors = {
-        teal: 'bg-[#e4f6f4] text-[#0b898a]',
+        teal: 'bg-[#e4f6f4] text-[#0e8b8c]',
         orange: 'bg-[#fff1e8] text-[#e9864c]',
-        blue: 'bg-[#eaf1fb] text-[#5680b9]',
+        blue: 'bg-[#e4f6f4] text-[#0e8b8c]',
     }
 
     return (

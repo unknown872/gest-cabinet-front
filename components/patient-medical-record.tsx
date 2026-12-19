@@ -58,7 +58,7 @@ function RecordSection({
     return (
         <section className="rounded-2xl border border-[#e7eef0] bg-white p-5 shadow-[0_4px_18px_rgba(30,76,95,0.03)] sm:p-6">
             <h2 className="flex items-center gap-2.5 text-base font-bold text-[#183b50]">
-                <Icon size={18} className="text-[#078486]" aria-hidden="true"/>
+                <Icon size={18} className="text-[#0e8b8c]" aria-hidden="true"/>
                 {title}
             </h2>
             <div className="mt-4">{children}</div>
@@ -234,7 +234,7 @@ export function PatientMedicalRecord() {
         <div className="space-y-6">
             <header className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <p className="text-sm font-semibold text-[#078486]">Mon suivi santé</p>
+                    <p className="text-sm font-semibold text-[#0e8b8c]">Mon suivi santé</p>
                     <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#183b50]">
                         Mon dossier médical
                     </h1>
@@ -258,20 +258,20 @@ export function PatientMedicalRecord() {
                 </div>
                 <div className="rounded-2xl border border-[#e7eef0] bg-white p-5">
                     <p className="text-xs font-semibold uppercase tracking-wider text-[#8299a1]">N° de dossier</p>
-                    <p className="mt-2 font-bold text-[#078486]">{record.numeroDossier}</p>
+                    <p className="mt-2 font-bold text-[#0e8b8c]">{record.numeroDossier}</p>
                     <p className="mt-1 text-xs text-[#78909c]">Créé le {formatDate(record.dateCreation)}</p>
                 </div>
                 <div className="rounded-2xl border border-[#e7eef0] bg-white p-5">
                     <p className="text-xs font-semibold uppercase tracking-wider text-[#8299a1]">Groupe sanguin</p>
                     <p className="mt-2 flex items-center gap-2 font-bold text-[#183b50]">
-                        <HeartPulse size={17} className="text-[#078486]" aria-hidden="true"/>
+                        <HeartPulse size={17} className="text-[#0e8b8c]" aria-hidden="true"/>
                         {record.groupeSanguin?.trim() || 'Non renseigné'}
                     </p>
                 </div>
                 <div className="rounded-2xl border border-[#e7eef0] bg-white p-5">
                     <p className="text-xs font-semibold uppercase tracking-wider text-[#8299a1]">Consultations</p>
                     <p className="mt-2 flex items-center gap-2 font-bold text-[#183b50]">
-                        <Activity size={17} className="text-[#078486]" aria-hidden="true"/>
+                        <Activity size={17} className="text-[#0e8b8c]" aria-hidden="true"/>
                         {completedConsultations} terminée{completedConsultations > 1 ? 's' : ''}
                     </p>
                     <p className="mt-1 text-xs text-[#78909c]">{consultations.length} au total</p>
@@ -318,7 +318,7 @@ export function PatientMedicalRecord() {
                                     </div>
                                     <a
                                         href={getMedicalDocumentDownloadUrl(document.id)}
-                                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#d8e3e8] px-3 py-2 text-xs font-semibold text-[#078486] transition hover:bg-[#eff8f7]"
+                                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[#d8e3e8] px-3 py-2 text-xs font-semibold text-[#0e8b8c] transition hover:bg-[#eff8f7]"
                                     >
                                         <Download size={14} aria-hidden="true"/>
                                         Télécharger

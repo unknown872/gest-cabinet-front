@@ -44,6 +44,7 @@ import {
     listPrescriptionsByPatient,
     type Prescription,
 } from '@/lib/prescriptions'
+import {showSuccessToast} from '@/lib/toast'
 
 type DossierTab = 'informations' | 'consultations' | 'prescriptions' | 'examens' | 'documents'
 
@@ -64,8 +65,8 @@ type PatientSummary = {
 }
 
 const AVATAR_TONES = [
-    'bg-[#dff4f4] text-[#0b898a]',
-    'bg-[#e0f2fe] text-[#0369a1]',
+    'bg-[#dff4f4] text-[#0e8b8c]',
+    'bg-[#e4f6f4] text-[#087e80]',
     'bg-[#dcfce7] text-[#15803d]',
     'bg-[#fef3c7] text-[#b45309]',
 ]
@@ -149,10 +150,8 @@ function buildPatientsRoster(
     const map = new Map<number, PatientSummary>()
     const usedRdvIds = new Set(consultations.map((c) => c.rendezVousId))
 
-    for (const c of consultations) {
+    for (const c of consultations.filter((consultation) => consultation.statut === 'TERMINEE')) {
         const existing = map.get(c.patientId)
-        const ongoingId =
-            c.statut === 'EN_COURS' ? c.id : (existing?.OngoingConsultationId ?? null)
         const lastDate =
             !existing?.lastActivityDate || c.dateHeure > existing.lastActivityDate
                 ? c.dateHeure
@@ -170,34 +169,48 @@ function buildPatientsRoster(
             dateNaissance: c.dateNaissancePatient ?? existing?.dateNaissance ?? null,
             consultationsCount: (existing?.consultationsCount ?? 0) + 1,
             lastActivityDate: lastDate,
-            OngoingConsultationId: ongoingId,
+            OngoingConsultationId: existing?.OngoingConsultationId ?? null,
             startableAppointmentId: existing?.startableAppointmentId ?? null,
+        })
+    }
+
+    for (const consultation of consultations) {
+        const existing = map.get(consultation.patientId)
+        if (!existing) continue
+
+        const lastDate =
+            !existing.lastActivityDate || consultation.dateHeure > existing.lastActivityDate
+                ? consultation.dateHeure
+                : existing.lastActivityDate
+        map.set(consultation.patientId, {
+            ...existing,
+            lastActivityDate: lastDate,
+            OngoingConsultationId:
+                consultation.statut === 'EN_COURS'
+                    ? consultation.id
+                    : existing.OngoingConsultationId,
         })
     }
 
     for (const rdv of [...confirmedRdv, ...pendingRdv]) {
         const existing = map.get(rdv.patientId)
+        if (!existing) continue
+
         const isStartable = rdv.statut === 'CONFIRME' && !usedRdvIds.has(rdv.id)
-        const startableId =
-            existing?.startableAppointmentId ?? (isStartable ? rdv.id : null)
+        const startableId = existing.startableAppointmentId ?? (isStartable ? rdv.id : null)
         const lastDate =
-            !existing?.lastActivityDate || rdv.dateHeure > existing.lastActivityDate
+            !existing.lastActivityDate || rdv.dateHeure > existing.lastActivityDate
                 ? rdv.dateHeure
                 : existing.lastActivityDate
 
         map.set(rdv.patientId, {
-            patientId: rdv.patientId,
-            nom: rdv.nomPatient,
-            prenom: rdv.prenomPatient,
-            codePatient: rdv.codePatient ?? existing?.codePatient ?? null,
-            numeroDossier: existing?.numeroDossier ?? null,
-            telephone: rdv.telephonePatient ?? existing?.telephone ?? null,
-            email: rdv.emailPatient ?? existing?.email ?? null,
-            genre: rdv.genrePatient ?? existing?.genre ?? null,
-            dateNaissance: rdv.dateNaissancePatient ?? existing?.dateNaissance ?? null,
-            consultationsCount: existing?.consultationsCount ?? 0,
+            ...existing,
+            codePatient: rdv.codePatient ?? existing.codePatient,
+            telephone: rdv.telephonePatient ?? existing.telephone,
+            email: rdv.emailPatient ?? existing.email,
+            genre: rdv.genrePatient ?? existing.genre,
+            dateNaissance: rdv.dateNaissancePatient ?? existing.dateNaissance,
             lastActivityDate: lastDate,
-            OngoingConsultationId: existing?.OngoingConsultationId ?? null,
             startableAppointmentId: startableId,
         })
     }
@@ -364,6 +377,7 @@ export function DoctorPatients({
             setTabError('')
             try {
                 const created = await startConsultation(patient.startableAppointmentId)
+                showSuccessToast('La consultation a été démarrée.')
                 router.push(`/medecin/consultations?consultationId=${created.id}`)
             } catch (error) {
                 if (error instanceof ApiError && error.status === 409) {
@@ -429,7 +443,7 @@ export function DoctorPatients({
                         </p>
                     </div>
                     {!isLoadingRoster && !rosterError && (
-                        <span className="inline-flex items-center rounded-full bg-[#dff0ff] px-3.5 py-1.5 text-xs font-bold text-[#007acc]">
+                        <span className="inline-flex items-center rounded-full bg-[#e4f6f4] px-3.5 py-1.5 text-xs font-bold text-[#0e8b8c]">
                             {patients.length} patient{patients.length > 1 ? 's' : ''} pris en
                             charge
                         </span>
@@ -487,7 +501,7 @@ export function DoctorPatients({
                         </h2>
                         <p className="mt-1 text-sm text-[#78909c]">
                             {patients.length === 0
-                                ? "Dès qu'un patient prend rendez-vous avec vous, son dossier médical apparaît ici."
+                                ? 'Un patient apparaîtra ici après une consultation terminée avec vous.'
                                 : 'Essayez un autre nom, prénom ou numéro de dossier.'}
                         </p>
                     </div>
@@ -505,7 +519,7 @@ export function DoctorPatients({
                             return (
                                 <article
                                     key={patient.patientId}
-                                    className="flex flex-col justify-between rounded-2xl border border-[#e7eef0] bg-white p-5 shadow-[0_4px_18px_rgba(30,76,95,0.03)] transition hover:border-[#b9d9eb] hover:shadow-md"
+                                    className="flex flex-col justify-between rounded-2xl border border-[#e7eef0] bg-white p-5 shadow-[0_4px_18px_rgba(30,76,95,0.03)] transition hover:border-[#cce8e7] hover:shadow-md"
                                 >
                                     <div>
                                         <div className="flex items-start justify-between gap-3">
@@ -561,7 +575,7 @@ export function DoctorPatients({
                                     <button
                                         type="button"
                                         onClick={() => openPatientDossier(patient.patientId)}
-                                        className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#007acc] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0266ad]"
+                                        className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0e8b8c] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#0a7778]"
                                     >
                                         Ouvrir le dossier médical{' '}
                                         <ArrowRight size={14} aria-hidden="true" />
@@ -616,7 +630,7 @@ export function DoctorPatients({
                 <button
                     type="button"
                     onClick={backToPatientsList}
-                    className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#007acc] hover:underline"
+                    className="mb-4 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0e8b8c] hover:underline"
                 >
                     <ArrowLeft size={14} aria-hidden="true" /> Retour à mes patients
                 </button>
@@ -638,7 +652,7 @@ export function DoctorPatients({
                         type="button"
                         disabled={isStartingConsultation}
                         onClick={() => void handleNewConsultation(selectedPatient)}
-                        className="inline-flex items-center gap-2 rounded-xl bg-[#007acc] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(0,122,204,0.2)] transition hover:bg-[#0266ad] disabled:cursor-not-allowed disabled:opacity-60"
+                        className="inline-flex items-center gap-2 rounded-xl bg-[#0e8b8c] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(14,139,140,0.18)] transition hover:bg-[#0a7778] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         <Plus size={15} aria-hidden="true" />
                         {isStartingConsultation
@@ -664,7 +678,7 @@ export function DoctorPatients({
                             }}
                             className={`pb-3 text-xs font-semibold transition-colors ${
                                 isActive
-                                    ? 'border-b-2 border-[#007acc] text-[#007acc]'
+                                    ? 'border-b-2 border-[#0e8b8c] text-[#0e8b8c]'
                                     : 'text-[#78909c] hover:text-[#183b50]'
                             }`}
                         >
@@ -718,7 +732,7 @@ export function DoctorPatients({
                             <dt className="text-[11px] font-bold uppercase tracking-wider text-[#90a3ae]">
                                 Numéro de dossier médical
                             </dt>
-                            <dd className="mt-1 text-sm font-bold text-[#007acc]">
+                            <dd className="mt-1 text-sm font-bold text-[#0e8b8c]">
                                 {dossierNumero ? `#${dossierNumero}` : 'Créé à la 1re consultation'}
                             </dd>
                         </div>
@@ -814,7 +828,7 @@ export function DoctorPatients({
                                                                 `/medecin/consultations?consultationId=${consultation.id}`,
                                                             )
                                                         }
-                                                        className="text-xs font-semibold text-[#007acc] hover:underline"
+                                                        className="text-xs font-semibold text-[#0e8b8c] hover:underline"
                                                     >
                                                         Ouvrir la séance →
                                                     </button>
@@ -855,7 +869,7 @@ export function DoctorPatients({
                                                         diagnostics.map((diag) => (
                                                             <span
                                                                 key={diag}
-                                                                className="inline-flex rounded-full bg-[#e0f2fe] px-3 py-1 text-xs font-semibold text-[#007acc]"
+                                                                className="inline-flex rounded-full bg-[#e4f6f4] px-3 py-1 text-xs font-semibold text-[#0e8b8c]"
                                                             >
                                                                 {diag}
                                                             </span>
@@ -944,7 +958,7 @@ export function DoctorPatients({
                                                     href={getPrescriptionPdfUrl(prescription.id)}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#b9d9eb] bg-[#f0f9ff] px-3 py-1.5 text-xs font-semibold text-[#007acc] transition hover:bg-[#dff0ff]"
+                                                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#cce8e7] bg-[#eff8f7] px-3 py-1.5 text-xs font-semibold text-[#0e8b8c] transition hover:bg-[#e4f6f4]"
                                                 >
                                                     <FileDown size={13} aria-hidden="true" /> PDF
                                                 </a>
@@ -972,7 +986,7 @@ export function DoctorPatients({
                                                                 ? ` • ${line.instructions}`
                                                                 : ''}
                                                         </span>
-                                                        <span className="font-bold text-[#007acc]">
+                                                        <span className="font-bold text-[#0e8b8c]">
                                                             {line.dureeTraitement || '—'}
                                                         </span>
                                                     </li>
@@ -1045,7 +1059,7 @@ export function DoctorPatients({
                                                     exam.statut === 'TERMINE'
                                                         ? 'bg-[#dcfce7] text-[#15803d]'
                                                         : exam.statut === 'EN_COURS'
-                                                          ? 'bg-[#e0f2fe] text-[#007acc]'
+                                                          ? 'bg-[#e4f6f4] text-[#0e8b8c]'
                                                           : exam.statut === 'EN_ATTENTE'
                                                             ? 'bg-[#fef3c7] text-[#d97706]'
                                                             : 'bg-red-50 text-red-700'
@@ -1098,7 +1112,7 @@ export function DoctorPatients({
                                                             href={fileUrl}
                                                             target="_blank"
                                                             rel="noopener noreferrer"
-                                                            className="inline-flex items-center gap-1.5 font-semibold text-[#007acc] hover:underline"
+                                                            className="inline-flex items-center gap-1.5 font-semibold text-[#0e8b8c] hover:underline"
                                                         >
                                                             <FileDown size={13} aria-hidden="true" />
                                                             Consulter la pièce jointe du résultat
@@ -1148,7 +1162,7 @@ export function DoctorPatients({
                                     className="flex flex-wrap items-center justify-between gap-4 px-6 py-4"
                                 >
                                     <div className="flex items-center gap-3">
-                                        <div className="flex size-10 items-center justify-center rounded-xl bg-[#e0f2fe] text-[#007acc]">
+                                        <div className="flex size-10 items-center justify-center rounded-xl bg-[#e4f6f4] text-[#0e8b8c]">
                                             <FileText size={18} aria-hidden="true" />
                                         </div>
                                         <div>
@@ -1164,7 +1178,7 @@ export function DoctorPatients({
                                         href={getPrescriptionPdfUrl(prescription.id)}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#b9d9eb] bg-[#f0f9ff] px-3.5 py-2 text-xs font-semibold text-[#007acc] transition hover:bg-[#dff0ff]"
+                                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#cce8e7] bg-[#eff8f7] px-3.5 py-2 text-xs font-semibold text-[#0e8b8c] transition hover:bg-[#e4f6f4]"
                                     >
                                         <FileDown size={14} aria-hidden="true" /> Télécharger PDF
                                     </a>
@@ -1200,7 +1214,7 @@ export function DoctorPatients({
                                             href={url}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1.5 rounded-xl border border-[#b9d9eb] bg-[#f0f9ff] px-3.5 py-2 text-xs font-semibold text-[#007acc] transition hover:bg-[#dff0ff]"
+                                            className="inline-flex items-center gap-1.5 rounded-xl border border-[#cce8e7] bg-[#eff8f7] px-3.5 py-2 text-xs font-semibold text-[#0e8b8c] transition hover:bg-[#e4f6f4]"
                                         >
                                             <FileDown size={14} aria-hidden="true" /> Ouvrir le
                                             fichier

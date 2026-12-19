@@ -25,6 +25,7 @@ import {Label} from '@/components/ui/label'
 import {Skeleton} from '@/components/ui/skeleton'
 import type {AuthenticatedUser} from '@/lib/auth'
 import {ApiError} from '@/lib/availability'
+import {showSuccessToast} from '@/lib/toast'
 import {
     listDoctorConsultations,
     type DoctorConsultation,
@@ -159,7 +160,6 @@ export function DoctorPrescriptions({
     const [isLoading, setIsLoading] = useState(true)
     const [loadError, setLoadError] = useState('')
     const [actionError, setActionError] = useState('')
-    const [statusMessage, setStatusMessage] = useState('')
 
     const [isSavingDraft, setIsSavingDraft] = useState(false)
     const [isValidating, setIsValidating] = useState(false)
@@ -315,6 +315,7 @@ export function DoctorPrescriptions({
         if (activePrescription) {
             setIsSavingLine(true)
             setLineFormError('')
+            const isUpdatingSavedLine = Boolean(editingLine?.backendId != null)
             try {
                 const updated =
                     editingLine && editingLine.backendId != null
@@ -330,6 +331,9 @@ export function DoctorPrescriptions({
                 )
                 selectPrescriptionIntoState(updated)
                 setLineDialogOpen(false)
+                showSuccessToast(isUpdatingSavedLine
+                    ? 'La ligne de médicament a été modifiée.'
+                    : 'Le médicament a été ajouté à la prescription.')
             } catch (error) {
                 setLineFormError(errorMessage(error))
             } finally {
@@ -383,6 +387,7 @@ export function DoctorPrescriptions({
                     current.map((p) => (p.id === updated.id ? updated : p)),
                 )
                 selectPrescriptionIntoState(updated)
+                showSuccessToast('Le médicament a été retiré de la prescription.')
             } catch (error) {
                 setActionError(errorMessage(error))
             }
@@ -391,7 +396,7 @@ export function DoctorPrescriptions({
         setLines((current) => current.filter((line) => line.localId !== item.localId))
     }
 
-    async function persistDraft(): Promise<Prescription | null> {
+    async function persistDraft(notify = true): Promise<Prescription | null> {
         if (!selectedConsultationId) {
             setActionError(
                 'Veuillez sélectionner une consultation en cours avant d’enregistrer une prescription.',
@@ -401,7 +406,7 @@ export function DoctorPrescriptions({
 
         setIsSavingDraft(true)
         setActionError('')
-        setStatusMessage('')
+        const isUpdatingDraft = activePrescription !== null
         try {
             let saved: Prescription
             if (!activePrescription) {
@@ -427,7 +432,11 @@ export function DoctorPrescriptions({
                 )
             }
             selectPrescriptionIntoState(saved)
-            setStatusMessage('Le brouillon de la prescription a été enregistré.')
+            if (notify) {
+                showSuccessToast(isUpdatingDraft
+                    ? 'Le brouillon de la prescription a été mis à jour.'
+                    : 'Le brouillon de la prescription a été enregistré.')
+            }
             return saved
         } catch (error) {
             setActionError(errorMessage(error))
@@ -447,9 +456,8 @@ export function DoctorPrescriptions({
 
         setIsValidating(true)
         setActionError('')
-        setStatusMessage('')
         try {
-            const draft = await persistDraft()
+            const draft = await persistDraft(false)
             if (!draft) return
 
             const validated = await validatePrescription(draft.id)
@@ -457,7 +465,7 @@ export function DoctorPrescriptions({
                 current.map((item) => (item.id === validated.id ? validated : item)),
             )
             selectPrescriptionIntoState(validated)
-            setStatusMessage(
+            showSuccessToast(
                 "La prescription a été validée avec succès. L'ordonnance officielle PDF est prête.",
             )
         } catch (error) {
@@ -544,11 +552,11 @@ export function DoctorPrescriptions({
                                     onChange={(event) => {
                                         const id = Number(event.target.value)
                                         setActionError('')
-                                        setStatusMessage('')
                                         selectConsultationIntoState(id, prescriptions)
                                     }}
                                     className="h-9 w-auto min-w-[270px] text-xs font-semibold"
                                 >
+                                    <option value="" disabled>Choisir une consultation…</option>
                                     {consultations.map((c) => (
                                         <option key={c.id} value={c.id}>
                                             {c.prenomPatient} {c.nomPatient} —{' '}
@@ -572,22 +580,6 @@ export function DoctorPrescriptions({
                             Aller aux consultations
                         </Button>
                     </div>
-
-                    {statusMessage && (
-                        <div
-                            role="status"
-                            className="flex items-center justify-between rounded-xl border border-[#bbf7d0] bg-[#dcfce7]/70 px-4 py-3 text-xs font-semibold text-[#15803d]"
-                        >
-                            <span>{statusMessage}</span>
-                            <button
-                                type="button"
-                                onClick={() => setStatusMessage('')}
-                                className="ml-4 text-xs underline"
-                            >
-                                Fermer
-                            </button>
-                        </div>
-                    )}
 
                     {actionError && <Alert>{actionError}</Alert>}
 
@@ -688,7 +680,7 @@ export function DoctorPrescriptions({
                                                 <td className="px-3 py-3.5 text-[#5f7a86]">
                                                     {line.frequence}
                                                 </td>
-                                                <td className="px-3 py-3.5 font-bold text-[#007acc]">
+                                                <td className="px-3 py-3.5 font-bold text-[#0e8b8c]">
                                                     {line.duree}
                                                 </td>
                                                 {isEditable && (
@@ -700,7 +692,7 @@ export function DoctorPrescriptions({
                                                                 onClick={() =>
                                                                     openEditLineModal(line)
                                                                 }
-                                                                className="rounded-lg p-1.5 text-[#5f7a86] transition hover:bg-[#f0f9ff] hover:text-[#007acc]"
+                                                                className="rounded-lg p-1.5 text-[#5f7a86] transition hover:bg-[#eff8f7] hover:text-[#0e8b8c]"
                                                             >
                                                                 <Pencil size={13} />
                                                             </button>
@@ -728,7 +720,7 @@ export function DoctorPrescriptions({
                             <button
                                 type="button"
                                 onClick={openAddLineModal}
-                                className="mt-4 flex w-full items-center gap-2 rounded-xl border border-dashed border-[#007acc] bg-[#f8fcff] px-4 py-3 text-xs font-semibold text-[#007acc] transition hover:bg-[#eaf6ff]"
+                                className="mt-4 flex w-full items-center gap-2 rounded-xl border border-dashed border-[#0e8b8c] bg-[#f7fafb] px-4 py-3 text-xs font-semibold text-[#0e8b8c] transition hover:bg-[#eff8f7]"
                             >
                                 <Plus size={15} aria-hidden="true" /> Ajouter un médicament
                             </button>
@@ -754,7 +746,7 @@ export function DoctorPrescriptions({
                                 setInstructionsGenerales(event.target.value)
                             }
                             placeholder="À prendre de préférence au milieu des repas. Bien boire de l'eau tout au long de la journée. Repos complet recommandé pendant 48 heures."
-                            className="mt-3 w-full rounded-xl border border-[#d9e4e7] bg-[#f8fbfc] p-3.5 text-xs leading-relaxed text-[#183b50] outline-none transition-colors placeholder:text-[#8299a1] focus-visible:border-[#007acc] focus-visible:ring-3 focus-visible:ring-[#007acc]/15 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="mt-3 w-full rounded-xl border border-[#d9e4e7] bg-[#f8fbfc] p-3.5 text-xs leading-relaxed text-[#183b50] outline-none transition-colors placeholder:text-[#8299a1] focus-visible:border-[#0e8b8c] focus-visible:ring-3 focus-visible:ring-[#0e8b8c]/15 disabled:cursor-not-allowed disabled:opacity-60"
                         />
                         <p className="mt-2.5 text-[11px] text-[#90a3ae]">
                             Ces mentions apparaîtront au bas de l&apos;ordonnance imprimée.
@@ -767,7 +759,7 @@ export function DoctorPrescriptions({
                                 type="button"
                                 disabled={isValidating || isSavingDraft || !selectedConsultationId}
                                 onClick={() => void handleValidatePrescription()}
-                                className="flex w-full items-center justify-center rounded-xl bg-[#007acc] px-5 py-3 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(0,122,204,0.2)] transition hover:bg-[#0266ad] disabled:cursor-not-allowed disabled:opacity-50"
+                                className="flex w-full items-center justify-center rounded-xl bg-[#0e8b8c] px-5 py-3 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(14,139,140,0.18)] transition hover:bg-[#0a7778] disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {isValidating
                                     ? 'Validation en cours…'
@@ -778,7 +770,7 @@ export function DoctorPrescriptions({
                                 type="button"
                                 disabled={isSavingDraft || isValidating || !selectedConsultationId}
                                 onClick={() => void persistDraft()}
-                                className="flex w-full items-center justify-center rounded-xl border border-[#e7eef0] bg-white px-5 py-3 text-xs font-semibold text-[#183b50] shadow-2xs transition hover:border-[#007acc] hover:text-[#007acc] disabled:cursor-not-allowed disabled:opacity-50"
+                                className="flex w-full items-center justify-center rounded-xl border border-[#e7eef0] bg-white px-5 py-3 text-xs font-semibold text-[#183b50] shadow-2xs transition hover:border-[#0e8b8c] hover:text-[#0e8b8c] disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {isSavingDraft
                                     ? 'Enregistrement…'
@@ -792,7 +784,7 @@ export function DoctorPrescriptions({
                             href={getPrescriptionPdfUrl(activePrescription.id)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#007acc] px-5 py-3 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(0,122,204,0.2)] transition hover:bg-[#0266ad]"
+                            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0e8b8c] px-5 py-3 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(14,139,140,0.18)] transition hover:bg-[#0a7778]"
                         >
                             <FileDown size={15} aria-hidden="true" />
                             Télécharger l&apos;ordonnance PDF
@@ -833,7 +825,7 @@ export function DoctorPrescriptions({
                                             key={preset.medicament}
                                             type="button"
                                             onClick={() => setLineForm(preset)}
-                                            className="rounded-lg border border-[#e7eef0] bg-[#f8fbfc] px-2.5 py-1 text-[11px] font-medium text-[#183b50] transition hover:border-[#007acc] hover:text-[#007acc]"
+                                            className="rounded-lg border border-[#e7eef0] bg-[#f8fbfc] px-2.5 py-1 text-[11px] font-medium text-[#183b50] transition hover:border-[#0e8b8c] hover:text-[#0e8b8c]"
                                         >
                                             + {preset.medicament}
                                         </button>
