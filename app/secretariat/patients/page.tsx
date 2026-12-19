@@ -1,17 +1,18 @@
-import {getCurrentUser} from "@/lib/session";
-import {redirect} from "next/navigation";
-import {DashboardLayout} from "@/components/dashboard-layout";
+import {redirect} from 'next/navigation'
+import {DashboardLayout} from '@/components/dashboard-layout'
+import {SecretariatPatients} from '@/components/secretariat-patients'
+import {getCurrentUser} from '@/lib/session'
 
-const PATHNAME = '/secretariat/patient'
+const PATHNAME = '/secretariat/patients'
 
-export default async function SecretariatPatientPage() {
+export default async function SecretariatPatientsPage() {
     const user = await getCurrentUser()
     if (!user) redirect(`/connexion?returnTo=${encodeURIComponent(PATHNAME)}`)
     if (user.role !== 'secretariat') redirect('/403')
 
     return (
         <DashboardLayout role="secretariat" user={user}>
-            Patients Page
+            <SecretariatPatients />
         </DashboardLayout>
     )
 }

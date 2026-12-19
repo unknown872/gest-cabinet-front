@@ -121,6 +121,7 @@ export const DASHBOARD_NAVIGATION: Record<UserRole, readonly DashboardNavItem[]>
     medecin: [
         {href: '/medecin', label: 'Tableau de bord', icon: 'layout', permission: 'dashboard.view'},
         {href: '/medecin/planning', label: 'Mon planning', icon: 'calendar', permission: 'appointments.read.assigned'},
+        {href: '/medecin/rendez-vous', label: 'Mes rendez-vous', icon: 'clipboard', permission: 'appointments.read.assigned'},
         {href: '/medecin/patients', label: 'Mes patients', icon: 'users', permission: 'patients.read.assigned'},
         {href: '/medecin/consultations', label: 'Consultations', icon: 'stethoscope', permission: 'consultations.manage'},
         {href: '/medecin/prescriptions', label: 'Prescriptions', icon: 'clipboard', permission: 'prescriptions.manage'},
