@@ -53,7 +53,7 @@ function PrescriptionCard({prescription}: {prescription: Prescription}) {
         <article className="rounded-2xl border border-[#e7eef0] bg-white p-5 shadow-[0_4px_18px_rgba(30,76,95,0.03)] sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e6f6f5] text-[#078486]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e6f6f5] text-[#0e8b8c]">
                         <FileText size={19} aria-hidden="true"/>
                     </div>
                     <div>
@@ -82,7 +82,7 @@ function PrescriptionCard({prescription}: {prescription: Prescription}) {
 
             <div className="mt-5">
                 <h3 className="flex items-center gap-2 text-sm font-bold text-[#23465b]">
-                    <Pill size={16} className="text-[#078486]" aria-hidden="true"/>
+                    <Pill size={16} className="text-[#0e8b8c]" aria-hidden="true"/>
                     Médicaments prescrits
                 </h3>
                 {prescription.lignes.length === 0 ? (
@@ -146,7 +146,7 @@ function PrescriptionCard({prescription}: {prescription: Prescription}) {
                     href={getPrescriptionPdfUrl(prescription.id)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-lg bg-[#078486] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-[#066f71]"
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#0e8b8c] px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-[#0a7778]"
                 >
                     <Download size={15} aria-hidden="true"/>
                     Télécharger l&apos;ordonnance
@@ -201,7 +201,7 @@ export function PatientPrescriptions() {
         <div className="space-y-6">
             <header className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <p className="text-sm font-semibold text-[#078486]">Mon suivi santé</p>
+                    <p className="text-sm font-semibold text-[#0e8b8c]">Mon suivi santé</p>
                     <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#183b50]">
                         Mes prescriptions
                     </h1>
@@ -233,7 +233,7 @@ export function PatientPrescriptions() {
                         aria-pressed={filter === item.value}
                         className={`rounded-full px-3.5 py-2 text-sm font-semibold transition ${
                             filter === item.value
-                                ? 'bg-[#078486] text-white'
+                                ? 'bg-[#0e8b8c] text-white'
                                 : 'bg-white text-[#617d89] hover:bg-[#eff8f7]'
                         }`}
                     >

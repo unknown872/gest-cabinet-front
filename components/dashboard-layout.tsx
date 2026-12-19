@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import {useState, type ButtonHTMLAttributes, type ReactNode} from 'react'
 import type {AuthenticatedUser, UserRole} from '@/lib/auth'
+import {MedicabBrand} from '@/components/medicab-brand'
 import {
     DASHBOARD_NAVIGATION,
     hasPermission,
@@ -54,7 +55,7 @@ export function PermissionAction({
 }
 
 function Brand() {
-    return <Link href="/" className="flex items-center gap-2 text-[#123a53]"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#dff4f4] font-bold text-[#0e8b8c]">M</span><span className="text-xl font-bold tracking-tight">Médi<span className="text-[#0e8b8c]">Cab</span></span></Link>
+    return <Link href="/" aria-label="MédiCab - accueil" className="block"><MedicabBrand className="h-24 w-auto"/></Link>
 }
 
 function Sidebar({
@@ -79,7 +80,7 @@ function Sidebar({
     return <>
         {open && <button aria-label="Fermer le menu" onClick={onClose} className="fixed inset-0 z-30 bg-[#123a53]/20 lg:hidden" />}
         <aside className={`fixed inset-y-0 left-0 z-40 flex h-screen min-h-0 w-64 shrink-0 flex-col overflow-hidden border-r border-[#e6eef0] bg-white px-5 py-6 transition-transform lg:sticky lg:top-0 lg:translate-x-0 ${open ? 'translate-x-0' : '-translate-x-full'}`}>
-            <div className="mb-10 flex items-center justify-between"><Brand/><button aria-label="Fermer le menu" onClick={onClose} className="lg:hidden"><X size={20}/></button></div>
+            <div className="relative mb-10 flex items-center justify-center"><Brand/><button aria-label="Fermer le menu" onClick={onClose} className="absolute right-0 lg:hidden"><X size={20}/></button></div>
             <div className="min-h-0 flex-1 overflow-y-auto">
                 <nav className="space-y-1" aria-label="Navigation principale">
                     {navigation.map(({href, label, icon}) => {
@@ -89,7 +90,7 @@ function Sidebar({
                     })}
                 </nav>
             </div>
-            <div className="mt-auto space-y-1"><button className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#6c858f] hover:bg-[#f4f8f8]"><Settings size={18}/>Paramètres</button><button type="button" onClick={onLogout} disabled={isLoggingOut} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#6c858f] hover:bg-[#f4f8f8] disabled:opacity-60"><LogOut size={18}/>{isLoggingOut ? 'Déconnexion…' : 'Se déconnecter'}</button></div>
+            <div className="mt-auto space-y-1"><Link href={`/${role}/parametres`} onClick={onClose} aria-current={pathname.startsWith(`/${role}/parametres`) ? 'page' : undefined} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition ${pathname.startsWith(`/${role}/parametres`) ? 'bg-[#e4f6f4] text-[#087e80]' : 'text-[#6c858f] hover:bg-[#f4f8f8] hover:text-[#123a53]'}`}><Settings size={18}/>Paramètres</Link><button type="button" onClick={onLogout} disabled={isLoggingOut} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium text-[#6c858f] hover:bg-[#f4f8f8] disabled:opacity-60"><LogOut size={18}/>{isLoggingOut ? 'Déconnexion…' : 'Se déconnecter'}</button></div>
         </aside>
     </>
 }
@@ -155,7 +156,14 @@ export function DashboardLayout({role, user, children}: {
     const activeItem = DASHBOARD_NAVIGATION[role]
         .filter((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))
         .sort((left, right) => right.href.length - left.href.length)[0]
-    const title = activeItem?.label ?? roleData[role].title
+    const settingsHref = `/${role}/parametres`
+    const title = activeItem?.label ?? (
+        pathname === `${settingsHref}/mot-de-passe`
+            ? 'Sécurité du compte'
+            : pathname.startsWith(settingsHref)
+                ? 'Paramètres'
+                : roleData[role].title
+    )
 
     const handleLogout = async () => {
         if (isLoggingOut) return

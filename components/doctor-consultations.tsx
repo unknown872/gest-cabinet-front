@@ -19,6 +19,7 @@ import {Input, NativeSelect} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {Skeleton} from '@/components/ui/skeleton'
 import {ApiError} from '@/lib/availability'
+import {showSuccessToast} from '@/lib/toast'
 import {
     addComplementaryObservation,
     closeConsultation,
@@ -251,7 +252,7 @@ export function DoctorConsultations({
             setSelectedConsultationId(created.id)
             populateForm(created)
             setSelectedRdvToStart('')
-            setStatusMessage('La consultation a été démarrée en direct.')
+            showSuccessToast('La consultation a été démarrée en direct.')
         } catch (error) {
             if (error instanceof ApiError && error.status === 409) {
                 try {
@@ -301,7 +302,7 @@ export function DoctorConsultations({
                 current.map((item) => (item.id === updated.id ? updated : item)),
             )
             populateForm(updated)
-            setStatusMessage('Les données cliniques ont été enregistrées.')
+            showSuccessToast('Les données cliniques ont été enregistrées.')
             return updated
         } catch (error) {
             setActionError(errorMessage(error))
@@ -341,7 +342,7 @@ export function DoctorConsultations({
                 current.map((item) => (item.id === closed.id ? closed : item)),
             )
             populateForm(closed)
-            setStatusMessage('La consultation a été clôturée avec succès.')
+            showSuccessToast('La consultation a été clôturée avec succès.')
         } catch (error) {
             setActionError(errorMessage(error))
         } finally {
@@ -363,7 +364,7 @@ export function DoctorConsultations({
                 current.map((item) => (item.id === updated.id ? updated : item)),
             )
             populateForm(updated)
-            setStatusMessage("L'observation complémentaire a été ajoutée au dossier.")
+            showSuccessToast("L'observation complémentaire a été ajoutée au dossier.")
         } catch (error) {
             setActionError(errorMessage(error))
         } finally {
@@ -475,6 +476,7 @@ export function DoctorConsultations({
                                     }
                                     className="h-9 w-auto min-w-[270px] text-xs font-semibold"
                                 >
+                                    <option value="" disabled>Choisir une consultation…</option>
                                     {consultations.map((item) => (
                                         <option key={item.id} value={item.id}>
                                             {item.prenomPatient} {item.nomPatient} —{' '}
@@ -613,7 +615,7 @@ export function DoctorConsultations({
                                         value={observations}
                                         onChange={(event) => setObservations(event.target.value)}
                                         placeholder="Auscultation pulmonaire, examen clinique, remarques..."
-                                        className="w-full rounded-xl border border-[#d9e4e7] bg-[#f8fbfc] p-3.5 text-sm leading-relaxed text-[#183b50] outline-none transition-colors placeholder:text-[#8299a1] focus-visible:border-[#007acc] focus-visible:ring-3 focus-visible:ring-[#007acc]/15 disabled:cursor-not-allowed disabled:opacity-60"
+                                        className="w-full rounded-xl border border-[#d9e4e7] bg-[#f8fbfc] p-3.5 text-sm leading-relaxed text-[#183b50] outline-none transition-colors placeholder:text-[#8299a1] focus-visible:border-[#0e8b8c] focus-visible:ring-3 focus-visible:ring-[#0e8b8c]/15 disabled:cursor-not-allowed disabled:opacity-60"
                                     />
                                 </div>
 
@@ -695,7 +697,7 @@ export function DoctorConsultations({
                                                         onClick={() =>
                                                             handleAddDiagnosticTag(suggestion)
                                                         }
-                                                        className="rounded-lg border border-[#e7eef0] bg-[#f8fbfc] px-2.5 py-1 text-[11px] font-medium text-[#5f7a86] transition hover:border-[#007acc] hover:text-[#007acc]"
+                                                        className="rounded-lg border border-[#e7eef0] bg-[#f8fbfc] px-2.5 py-1 text-[11px] font-medium text-[#5f7a86] transition hover:border-[#0e8b8c] hover:text-[#0e8b8c]"
                                                     >
                                                         + {suggestion}
                                                     </button>
@@ -713,7 +715,7 @@ export function DoctorConsultations({
                                             diagnosticTags.map((tag) => (
                                                 <span
                                                     key={tag}
-                                                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#e0f2fe] px-3 py-1.5 text-xs font-semibold text-[#007acc]"
+                                                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#e4f6f4] px-3 py-1.5 text-xs font-semibold text-[#0e8b8c]"
                                                 >
                                                     {tag}
                                                     {isEditable && (
@@ -723,7 +725,7 @@ export function DoctorConsultations({
                                                             onClick={() =>
                                                                 handleRemoveDiagnosticTag(tag)
                                                             }
-                                                            className="rounded-full p-0.5 hover:bg-[#bae6fd]"
+                                                            className="rounded-full p-0.5 hover:bg-[#d3f1ef]"
                                                         >
                                                             <X size={12} aria-hidden="true" />
                                                         </button>
@@ -864,7 +866,7 @@ export function DoctorConsultations({
                                 type="button"
                                 disabled={isSaving || isClosing}
                                 onClick={() => void handleGoToPrescription()}
-                                className="inline-flex items-center gap-2 rounded-xl border border-[#007acc] bg-white px-4 py-2.5 text-xs font-semibold text-[#007acc] transition hover:bg-[#f0f9ff] disabled:cursor-not-allowed disabled:opacity-50"
+                                className="inline-flex items-center gap-2 rounded-xl border border-[#0e8b8c] bg-white px-4 py-2.5 text-xs font-semibold text-[#0e8b8c] transition hover:bg-[#eff8f7] disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <ClipboardPlus size={15} aria-hidden="true" />
                                 Créer une prescription
@@ -873,7 +875,7 @@ export function DoctorConsultations({
                                 type="button"
                                 disabled={isSaving || isClosing}
                                 onClick={() => void handleGoToExams()}
-                                className="inline-flex items-center gap-2 rounded-xl border border-[#d8e3e8] bg-white px-4 py-2.5 text-xs font-semibold text-[#5f7a86] transition hover:border-[#007acc] hover:text-[#007acc] disabled:cursor-not-allowed disabled:opacity-50"
+                                className="inline-flex items-center gap-2 rounded-xl border border-[#d8e3e8] bg-white px-4 py-2.5 text-xs font-semibold text-[#5f7a86] transition hover:border-[#0e8b8c] hover:text-[#0e8b8c] disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <FlaskConical size={15} aria-hidden="true" />
                                 Demander un examen
@@ -895,7 +897,7 @@ export function DoctorConsultations({
                                     type="button"
                                     disabled={isSaving || isClosing}
                                     onClick={() => void handleCloseConsultation()}
-                                    className="inline-flex items-center gap-2 rounded-xl bg-[#007acc] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(0,122,204,0.2)] transition hover:bg-[#0266ad] disabled:cursor-not-allowed disabled:opacity-60"
+                                    className="inline-flex items-center gap-2 rounded-xl bg-[#0e8b8c] px-5 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(14,139,140,0.18)] transition hover:bg-[#0a7778] disabled:cursor-not-allowed disabled:opacity-60"
                                 >
                                     <Check size={15} aria-hidden="true" />
                                     {isClosing ? 'Clôture en cours…' : 'Clôturer la consultation'}

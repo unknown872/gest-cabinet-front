@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="120" viewBox="0 0 240 120" fill="none">
+  <defs>
+    <linearGradient id="heart" x1="25" y1="19" x2="46" y2="49" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F08A78"/>
+      <stop offset="1" stop-color="#D95F68"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(80.5 4)">
+    <path d="M37 53C33 50 14 39 14 28C14 21.925 18.925 17 25 17C30.4 17 34 20.5 37 24C40 20.5 43.6 17 49 17C55.075 17 60 21.925 60 28C60 39 41 50 37 53Z" fill="url(#heart)"/>
+    <path d="M7 8V23C7 31.837 14.163 39 23 39H27L31 33L36 45L42 29L46 39H50C58.837 39 66 31.837 66 23V18" stroke="#123A53" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="7" cy="7" r="5" fill="#0E8B8C"/>
+    <circle cx="66" cy="17" r="6" fill="#0E8B8C"/>
+  </g>
+  <text x="120" y="105" text-anchor="middle" font-family="'Trebuchet MS', 'Avenir Next', ui-sans-serif, sans-serif" font-size="35" letter-spacing="-2.1">
+    <tspan fill="#123A53" font-weight="600">Médi</tspan><tspan fill="#0E8B8C" font-weight="700">Cab</tspan>
+  </text>
+</svg>

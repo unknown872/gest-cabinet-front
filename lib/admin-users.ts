@@ -12,6 +12,14 @@ export type AdminUser = {
     role: UserRole
 }
 
+export type AdminUserEditData = AdminUser & {
+    genre: 'MASCULIN' | 'FEMININ'
+    adresse: string
+    dateNaissance: string
+    numSecuSocial: string | null
+    specialiteIds: number[]
+}
+
 type CreateAdminUserBase = {
     nom: string
     prenom: string
@@ -34,7 +42,17 @@ export type AdminSpecialty = {
     libelle: string
 }
 
-export type UpdateAdminUserInput = Pick<AdminUser, 'nom' | 'prenom' | 'telephone'>
+export type UpdateAdminUserInput = {
+    nom: string
+    prenom: string
+    email: string
+    telephone: string
+    genre: 'MASCULIN' | 'FEMININ'
+    adresse: string
+    dateNaissance: string
+    numSecuSocial?: string
+    specialiteIds?: number[]
+}
 
 export class AdminUserApiError extends Error {
     constructor(message: string) {
@@ -52,6 +70,10 @@ const ROLE_MAP: Record<string, UserRole> = {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function isNumberArray(value: unknown): value is number[] {
+    return Array.isArray(value) && value.every((item) => typeof item === 'number')
 }
 
 function parseAdminUser(value: unknown): AdminUser {
@@ -79,6 +101,29 @@ function parseAdminUser(value: unknown): AdminUser {
         telephone: value.telephone,
         actif: value.actif,
         role,
+    }
+}
+
+function parseAdminUserEditData(value: unknown): AdminUserEditData {
+    if (!isRecord(value)) throw new AdminUserApiError('La réponse du serveur est invalide.')
+    const user = parseAdminUser(value)
+    if (
+        (value.genre !== 'MASCULIN' && value.genre !== 'FEMININ')
+        || typeof value.adresse !== 'string'
+        || typeof value.dateNaissance !== 'string'
+        || (value.numSecuSocial != null && typeof value.numSecuSocial !== 'string')
+        || !isNumberArray(value.specialiteIds)
+    ) {
+        throw new AdminUserApiError('La réponse du serveur est invalide.')
+    }
+
+    return {
+        ...user,
+        genre: value.genre,
+        adresse: value.adresse,
+        dateNaissance: value.dateNaissance,
+        numSecuSocial: typeof value.numSecuSocial === 'string' ? value.numSecuSocial : null,
+        specialiteIds: value.specialiteIds,
     }
 }
 
@@ -143,8 +188,18 @@ export async function createAdminUser(input: CreateAdminUserInput): Promise<Admi
     }))
 }
 
-export async function updateAdminUser(id: number, input: UpdateAdminUserInput): Promise<AdminUser> {
-    return parseAdminUser(await request(`/api/backend/utilisateurs/${id}`, {
+export async function getAdminUserForEdit(
+    id: number,
+    signal?: AbortSignal,
+): Promise<AdminUserEditData> {
+    return parseAdminUserEditData(await request(`/api/backend/utilisateurs/${id}/edition`, {signal}))
+}
+
+export async function updateAdminUser(
+    id: number,
+    input: UpdateAdminUserInput,
+): Promise<AdminUserEditData> {
+    return parseAdminUserEditData(await request(`/api/backend/utilisateurs/${id}/edition`, {
         method: 'PUT',
         body: JSON.stringify(input),
     }))

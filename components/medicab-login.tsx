@@ -4,13 +4,11 @@ import {useState} from 'react'
 import {useRouter} from 'next/navigation'
 import {Eye, EyeOff, ShieldCheck} from 'lucide-react'
 import {getRoleRoute, getSafeReturnTo, loginUser} from '@/lib/auth'
+import {MedicabBrand} from '@/components/medicab-brand'
 
 function Brand() {
     return (
-        <div className="flex items-center gap-2.5 text-[#102f4c]">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#dff4f4] text-sm font-bold text-[#0e8b8c]">M</div>
-            <span className="text-[22px] font-bold tracking-[-0.04em]">Médi<span className="text-[#0e8b8c]">Cab</span></span>
-        </div>
+        <MedicabBrand className="h-20 w-auto"/>
     )
 }
 
@@ -56,7 +54,7 @@ export function MedicabLogin({registrationSuccess, returnTo}: {registrationSucce
                 <aside className="relative hidden min-h-screen overflow-hidden bg-[#eaf8f7] lg:flex lg:w-[43%] lg:flex-col lg:justify-between lg:p-14">
                     <div className="absolute -right-24 top-20 h-72 w-72 rounded-full bg-[#d3f1ef] opacity-70"/>
                     <div className="absolute -bottom-20 -left-24 h-80 w-80 rounded-full border-[42px] border-[#d9f3f1] opacity-80"/>
-                    <div className="relative z-10"><Brand/></div>
+                    <div className="relative z-10 flex justify-center items-center"><Brand/></div>
                     <div className="relative z-10 max-w-md pb-8">
                         <div className="mb-7 flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-[#0e8b8c] shadow-sm">
                             <ShieldCheck size={28} strokeWidth={1.7}/>
@@ -72,7 +70,7 @@ export function MedicabLogin({registrationSuccess, returnTo}: {registrationSucce
                 </aside>
                 <section className="flex flex-1 items-center justify-center px-6 py-12">
                     <div className="w-full max-w-[430px]">
-                        <div className="mb-10 lg:hidden"><Brand/></div>
+                        <div className="mb-10 flex items-center justify-center lg:hidden"><Brand/></div>
                         <div className="mb-9">
                             <p className="mb-3 text-sm font-semibold text-[#0e8b8c]">Bienvenue</p>
                             <h1 className="text-3xl font-semibold tracking-[-0.04em] text-[#123a53]">Connectez-vous à votre espace</h1>
@@ -97,7 +95,7 @@ export function MedicabLogin({registrationSuccess, returnTo}: {registrationSucce
                                     value={email}
                                     onChange={(event) => setEmail(event.target.value)}
                                     autoComplete="email"
-                                    placeholder="votre.identifiant@medicab.fr"
+                                    placeholder="votre.identifiant@medicab.sn"
                                 />
                             </label>
                             <label className="block space-y-2">
@@ -109,6 +107,7 @@ export function MedicabLogin({registrationSuccess, returnTo}: {registrationSucce
                                         value={password}
                                         onChange={(event) => setPassword(event.target.value)}
                                         autoComplete="current-password"
+                                        placeholder="Saisir votre mot de passe"
                                     />
                                     <button
                                         type="button"

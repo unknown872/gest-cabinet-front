@@ -36,6 +36,7 @@ import {Input, NativeSelect} from '@/components/ui/input'
 import {Label} from '@/components/ui/label'
 import {Skeleton} from '@/components/ui/skeleton'
 import {ApiError} from '@/lib/availability'
+import {showSuccessToast} from '@/lib/toast'
 import {
     listDoctorConsultations,
     type DoctorConsultation,
@@ -87,7 +88,7 @@ function getExamStatusBadge(exam: ExamRequest): {label: string; className: strin
         case 'EN_ATTENTE':
             return {label: 'En attente', className: 'bg-[#fef3c7] text-[#d97706]'}
         case 'EN_COURS':
-            return {label: 'En cours', className: 'bg-[#e0f2fe] text-[#007acc]'}
+            return {label: 'En cours', className: 'bg-[#e4f6f4] text-[#0e8b8c]'}
         case 'TERMINE':
             return exam.resultat?.valide
                 ? {
@@ -127,7 +128,6 @@ export function DoctorExams({
     const [isLoading, setIsLoading] = useState(true)
     const [loadError, setLoadError] = useState('')
     const [actionError, setActionError] = useState('')
-    const [statusMessage, setStatusMessage] = useState('')
 
     // Formulaire de création / édition d'une demande d'examen
     const [requestDialogOpen, setRequestDialogOpen] = useState(false)
@@ -243,7 +243,6 @@ export function DoctorExams({
         setIsSavingRequest(true)
         setRequestFormError('')
         setActionError('')
-        setStatusMessage('')
         try {
             if (editingExam) {
                 const updated = await updateExamRequest(editingExam.id, {
@@ -253,14 +252,14 @@ export function DoctorExams({
                 setExams((current) =>
                     current.map((item) => (item.id === updated.id ? updated : item)),
                 )
-                setStatusMessage("La demande d'examen a été modifiée.")
+                showSuccessToast("La demande d'examen a été modifiée.")
             } else if (selectedConsultationId != null) {
                 const created = await createExamRequest(selectedConsultationId, {
                     typeExamen: cleanType,
                     consignes: consignes.trim(),
                 })
                 setExams((current) => [created, ...current])
-                setStatusMessage(
+                showSuccessToast(
                     "La demande d'examen a été enregistrée. Vous pouvez télécharger le bon PDF.",
                 )
             }
@@ -304,7 +303,6 @@ export function DoctorExams({
         setIsSavingResult(true)
         setResultFormError('')
         setActionError('')
-        setStatusMessage('')
         try {
             const updated = await submitExamResult(resultTarget.id, {
                 compteRendu: compteRendu.trim(),
@@ -315,7 +313,7 @@ export function DoctorExams({
                 current.map((item) => (item.id === updated.id ? updated : item)),
             )
             setResultTarget(null)
-            setStatusMessage(
+            showSuccessToast(
                 'Les résultats de l’examen ont été enregistrés. Validez-les pour les rendre visibles au patient.',
             )
         } catch (error) {
@@ -328,13 +326,12 @@ export function DoctorExams({
     async function handleMarkInProgress(exam: ExamRequest) {
         setBusyExamId(exam.id)
         setActionError('')
-        setStatusMessage('')
         try {
             const updated = await changeExamStatus(exam.id, 'EN_COURS')
             setExams((current) =>
                 current.map((item) => (item.id === updated.id ? updated : item)),
             )
-            setStatusMessage(`L'examen « ${updated.typeExamen} » est passé en cours.`)
+            showSuccessToast(`L'examen « ${updated.typeExamen} » est passé en cours.`)
         } catch (error) {
             setActionError(errorMessage(error))
         } finally {
@@ -345,13 +342,12 @@ export function DoctorExams({
     async function handleValidateResult(exam: ExamRequest) {
         setBusyExamId(exam.id)
         setActionError('')
-        setStatusMessage('')
         try {
             const updated = await validateExamResult(exam.id)
             setExams((current) =>
                 current.map((item) => (item.id === updated.id ? updated : item)),
             )
-            setStatusMessage(
+            showSuccessToast(
                 `Le résultat de « ${updated.typeExamen} » est désormais validé et consultable par le patient.`,
             )
         } catch (error) {
@@ -371,7 +367,7 @@ export function DoctorExams({
                 current.map((item) => (item.id === updated.id ? updated : item)),
             )
             setToCancel(null)
-            setStatusMessage("La demande d'examen a été annulée.")
+            showSuccessToast("La demande d'examen a été annulée.")
         } catch (error) {
             setCancelError(errorMessage(error))
         } finally {
@@ -426,7 +422,7 @@ export function DoctorExams({
                             ? undefined
                             : 'Sélectionnez une consultation au statut EN_COURS pour prescrire un examen.'
                     }
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#007acc] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(0,122,204,0.2)] transition hover:bg-[#0266ad] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#0e8b8c] px-4 py-2.5 text-xs font-semibold text-white shadow-[0_6px_16px_rgba(14,139,140,0.18)] transition hover:bg-[#0a7778] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     <Plus size={15} aria-hidden="true" /> Nouvelle demande d&apos;examen
                 </button>
@@ -474,6 +470,7 @@ export function DoctorExams({
                                     }}
                                     className="h-9 w-auto min-w-[270px] text-xs font-semibold"
                                 >
+                                    <option value="" disabled>Choisir une consultation…</option>
                                     {consultations.map((c) => (
                                         <option key={c.id} value={c.id}>
                                             {c.prenomPatient} {c.nomPatient} — #{c.numeroDossier} (
@@ -499,7 +496,7 @@ export function DoctorExams({
                                     href={getExamSlipPdfUrl(selectedConsultation.id)}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#b9d9eb] bg-[#f0f9ff] px-3.5 py-2 text-xs font-semibold text-[#007acc] transition hover:bg-[#dff0ff]"
+                                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#cce8e7] bg-[#eff8f7] px-3.5 py-2 text-xs font-semibold text-[#0e8b8c] transition hover:bg-[#e4f6f4]"
                                 >
                                     <FileDown size={14} aria-hidden="true" />
                                     Bon d&apos;examens PDF ({pendingSlipExamsCount})
@@ -527,27 +524,11 @@ export function DoctorExams({
                     <button
                         type="button"
                         onClick={() => router.push('/medecin/consultations')}
-                        className="font-bold text-[#007acc] underline"
+                        className="font-bold text-[#0e8b8c] underline"
                     >
                         Consultations
                     </button>
                     ).
-                </div>
-            )}
-
-            {statusMessage && (
-                <div
-                    role="status"
-                    className="flex items-center justify-between rounded-xl border border-[#bbf7d0] bg-[#dcfce7]/70 px-4 py-3 text-xs font-semibold text-[#15803d]"
-                >
-                    <span>{statusMessage}</span>
-                    <button
-                        type="button"
-                        onClick={() => setStatusMessage('')}
-                        className="ml-4 text-xs underline"
-                    >
-                        Fermer
-                    </button>
                 </div>
             )}
 
@@ -562,7 +543,7 @@ export function DoctorExams({
                         onClick={() => setStatusFilter(tab.key)}
                         className={`pb-3 text-xs font-semibold transition-colors ${
                             statusFilter === tab.key
-                                ? 'border-b-2 border-[#007acc] text-[#007acc]'
+                                ? 'border-b-2 border-[#0e8b8c] text-[#0e8b8c]'
                                 : 'text-[#78909c] hover:text-[#183b50]'
                         }`}
                     >
@@ -630,7 +611,7 @@ export function DoctorExams({
                                                             `/medecin/patients?patientId=${exam.patientId}`,
                                                         )
                                                     }
-                                                    className="font-bold text-[#007acc] hover:underline"
+                                                    className="font-bold text-[#0e8b8c] hover:underline"
                                                 >
                                                     {exam.prenomPatient} {exam.nomPatient}
                                                 </button>
@@ -690,7 +671,7 @@ export function DoctorExams({
                                                     aria-label={`Modifier ${exam.typeExamen}`}
                                                     disabled={isBusy}
                                                     onClick={() => openEditRequestModal(exam)}
-                                                    className="rounded-lg border border-[#d8e3e8] p-2 text-[#5f7a86] transition hover:border-[#007acc] hover:text-[#007acc]"
+                                                    className="rounded-lg border border-[#d8e3e8] p-2 text-[#5f7a86] transition hover:border-[#0e8b8c] hover:text-[#0e8b8c]"
                                                 >
                                                     <Pencil size={13} />
                                                 </button>
@@ -755,7 +736,7 @@ export function DoctorExams({
                                                     href={fileUrl}
                                                     target="_blank"
                                                     rel="noopener noreferrer"
-                                                    className="inline-flex items-center gap-1.5 font-semibold text-[#007acc] hover:underline"
+                                                    className="inline-flex items-center gap-1.5 font-semibold text-[#0e8b8c] hover:underline"
                                                 >
                                                     <FileDown size={14} aria-hidden="true" />
                                                     Consulter le fichier joint
@@ -803,7 +784,7 @@ export function DoctorExams({
                                             key={preset}
                                             type="button"
                                             onClick={() => setTypeExamen(preset)}
-                                            className="rounded-lg border border-[#e7eef0] bg-[#f8fbfc] px-2.5 py-1 text-[11px] font-medium text-[#183b50] transition hover:border-[#007acc] hover:text-[#007acc]"
+                                            className="rounded-lg border border-[#e7eef0] bg-[#f8fbfc] px-2.5 py-1 text-[11px] font-medium text-[#183b50] transition hover:border-[#0e8b8c] hover:text-[#0e8b8c]"
                                         >
                                             + {preset}
                                         </button>
@@ -833,7 +814,7 @@ export function DoctorExams({
                                     value={consignes}
                                     onChange={(event) => setConsignes(event.target.value)}
                                     placeholder="Ex : À jeun depuis 12 heures, apporter les anciens clichés..."
-                                    className="w-full rounded-xl border border-[#d9e4e7] bg-white p-3 text-sm text-[#183b50] outline-none transition-colors placeholder:text-[#8299a1] focus-visible:border-[#007acc] focus-visible:ring-3 focus-visible:ring-[#007acc]/15"
+                                    className="w-full rounded-xl border border-[#d9e4e7] bg-white p-3 text-sm text-[#183b50] outline-none transition-colors placeholder:text-[#8299a1] focus-visible:border-[#0e8b8c] focus-visible:ring-3 focus-visible:ring-[#0e8b8c]/15"
                                 />
                             </div>
 
@@ -884,7 +865,7 @@ export function DoctorExams({
                                     onChange={(event) => setCompteRendu(event.target.value)}
                                     placeholder="Conclusion et interprétation clinique..."
                                     required
-                                    className="w-full rounded-xl border border-[#d9e4e7] bg-white p-3 text-sm text-[#183b50] outline-none transition-colors placeholder:text-[#8299a1] focus-visible:border-[#007acc] focus-visible:ring-3 focus-visible:ring-[#007acc]/15"
+                                    className="w-full rounded-xl border border-[#d9e4e7] bg-white p-3 text-sm text-[#183b50] outline-none transition-colors placeholder:text-[#8299a1] focus-visible:border-[#0e8b8c] focus-visible:ring-3 focus-visible:ring-[#0e8b8c]/15"
                                 />
                             </div>
 
@@ -897,7 +878,7 @@ export function DoctorExams({
                                     onChange={(event) => setValeursAnalyse(event.target.value)}
                                     placeholder="Ex : Hémoglobine : 13.8 g/dL • Leucocytes : 7 200 /mm³ • CRP : 4 mg/L"
                                     required
-                                    className="w-full rounded-xl border border-[#d9e4e7] bg-white p-3 text-sm text-[#183b50] outline-none transition-colors placeholder:text-[#8299a1] focus-visible:border-[#007acc] focus-visible:ring-3 focus-visible:ring-[#007acc]/15"
+                                    className="w-full rounded-xl border border-[#d9e4e7] bg-white p-3 text-sm text-[#183b50] outline-none transition-colors placeholder:text-[#8299a1] focus-visible:border-[#0e8b8c] focus-visible:ring-3 focus-visible:ring-[#0e8b8c]/15"
                                 />
                             </div>
 
