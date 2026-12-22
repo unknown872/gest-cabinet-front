@@ -306,9 +306,9 @@ export function AdminUsers() {
                                             </td>
                                             <td className="px-5 py-4 text-[#55717e]">{user.telephone || '—'}</td>
                                             <td className="px-5 py-4">
-                                                <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${user.actif ? 'text-[#27866b]' : 'text-[#9a6b55]'}`}>
+                                                <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${user.actif ? 'text-[#27866b]' : user.activationPending ? 'text-[#9a6b22]' : 'text-[#9a6b55]'}`}>
                                                     <span className={`h-1.5 w-1.5 rounded-full ${user.actif ? 'bg-[#42a983]' : 'bg-[#c28a2b]'}`}/>
-                                                    {user.actif ? 'Actif' : 'Désactivé'}
+                                                    {user.actif ? 'Actif' : user.activationPending ? 'En attente d’activation' : 'Désactivé'}
                                                 </span>
                                             </td>
                                             <td className="px-5 py-4 text-right">
@@ -330,6 +330,10 @@ export function AdminUsers() {
                                                         >
                                                             Désactiver
                                                         </button>
+                                                    ) : user.activationPending ? (
+                                                        <span className="rounded-lg bg-[#fff9e8] px-3 py-1.5 text-xs font-medium text-[#9a6b22]">
+                                                            Lien envoyé par e-mail
+                                                        </span>
                                                     ) : (
                                                         <button
                                                             type="button"

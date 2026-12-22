@@ -120,9 +120,9 @@ export function MedicabLogin({registrationSuccess, returnTo}: {registrationSucce
                                 </span>
                             </label>
                             <div className="text-right">
-                                <button type="button" className="text-xs font-medium text-[#0e8b8c] hover:underline">
+                                <a href="/mot-de-passe-oublie" className="text-xs font-medium text-[#0e8b8c] hover:underline">
                                     Mot de passe oublié ?
-                                </button>
+                                </a>
                             </div>
                             <button
                                 type="submit"

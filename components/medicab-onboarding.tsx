@@ -178,7 +178,7 @@ export function MedicabOnboarding() {
 
         try {
             await registerUser(payload)
-            router.replace('/connexion?inscription=success')
+            router.replace(`/verification-email-envoyee?email=${encodeURIComponent(profile.email.trim())}`)
 
         } catch (error) {
             setError(error instanceof Error
@@ -233,10 +233,9 @@ export function MedicabOnboarding() {
                         onChange={update('confirmPassword')}/></div>
                 </div>}{step === 2 && <div>
                     <div className="mb-8"><h1
-                        className="text-3xl font-semibold tracking-[-0.04em] text-[#123a53]">Vérifiez vos
-                        informations</h1><p className="mt-3 text-sm leading-6 text-[#78909c]">Veuillez confirmer
-                        l&apos;exactitude des informations ci-dessous avant de finaliser la création de votre
-                        compte.</p></div>
+                                className="text-3xl font-semibold tracking-[-0.04em] text-[#123a53]">Vérifiez vos
+                                informations</h1><p className="mt-3 text-sm leading-6 text-[#78909c]">Veuillez confirmer
+                                l&apos;exactitude des informations ci-dessous avant l&apos;envoi du lien de confirmation.</p></div>
                     <div className="divide-y divide-[#e5edf0] rounded-2xl border border-[#e1eaed] bg-white px-5">
                         <div className="flex justify-between py-4 text-sm"><span
                             className="text-[#78909c]">Prénom</span><span
@@ -268,7 +267,7 @@ export function MedicabOnboarding() {
                                                                           className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-[#d8e3e8] text-sm font-semibold text-[#426274] hover:bg-white">
                         <ArrowLeft size={16}/>Précédent</button>}
                         <button onClick={step === 2 ? register : goNext} disabled={isSubmitting}
-                                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#0e8b8c] text-sm font-semibold text-white shadow-[0_8px_20px_rgba(14,139,140,0.18)] hover:bg-[#0a7778] disabled:cursor-not-allowed disabled:opacity-60">{isSubmitting ? 'Création en cours…' : step === 2 ? 'Créer mon compte' : 'Suivant'}{step < 2 &&
+                                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#0e8b8c] text-sm font-semibold text-white shadow-[0_8px_20px_rgba(14,139,140,0.18)] hover:bg-[#0a7778] disabled:cursor-not-allowed disabled:opacity-60">{isSubmitting ? 'Envoi en cours…' : step === 2 ? 'Envoyer le lien de confirmation' : 'Suivant'}{step < 2 &&
                             <ArrowRight size={16}/>}</button>
                     </div>
                     <p className="mt-8 text-center text-sm text-[#718894]">Déjà inscrit ? <a

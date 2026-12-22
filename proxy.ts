@@ -46,6 +46,14 @@ function redirectToLogin(request: NextRequest, clearCookies: boolean) {
 
 export function proxy(request: NextRequest) {
     const {pathname} = request.nextUrl
+    const publicActionPage = [
+        '/mot-de-passe-oublie',
+        '/reinitialiser-mot-de-passe',
+        '/activer-compte',
+        '/verification-email-envoyee',
+        '/verifier-email',
+    ]
+        .includes(pathname)
     const isPublicPage = pathname === '/connexion' || pathname === '/inscription'
     const token = request.cookies.get(SESSION_COOKIE)?.value
     const claims = token ? getJwtClaims(token) : null
@@ -53,6 +61,8 @@ export function proxy(request: NextRequest) {
     const isExpired = typeof expiresAt === 'number' && expiresAt * 1000 <= Date.now()
     const role = token && !isExpired ? sessionRole(request, claims) : null
     const isAuthenticated = Boolean(token && !isExpired && role)
+
+    if (publicActionPage) return NextResponse.next()
 
     if (isPublicPage) {
         return isAuthenticated
