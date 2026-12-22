@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
-import {ArrowLeft, Check, Copy, LoaderCircle, UserPlus} from 'lucide-react'
+import {ArrowLeft, LoaderCircle, UserPlus} from 'lucide-react'
 import {useEffect, useState, type FormEvent, type ReactNode} from 'react'
 import Select, {type StylesConfig} from 'react-select'
 import {
@@ -74,35 +74,6 @@ const specialtySelectStyles: StylesConfig<SpecialtyOption, true> = {
 
 const fieldClass = 'w-full rounded-xl border border-[#dce7e9] bg-white px-3.5 py-2.5 text-sm text-[#183b50] outline-none transition focus:border-[#0e8b8c] focus:ring-2 focus:ring-[#0e8b8c]/15'
 
-function generateInitialPassword(): string {
-    const groups = [
-        'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
-        'abcdefghijklmnopqrstuvwxyz',
-        '0123456789',
-    ]
-    const alphabet = groups.join('')
-    const randomIndex = (maximum: number) => {
-        const bytes = new Uint8Array(1)
-        const limit = Math.floor(256 / maximum) * maximum
-        do {
-            crypto.getRandomValues(bytes)
-        } while (bytes[0] >= limit)
-        return bytes[0] % maximum
-    }
-
-    const characters = groups.map((group) => group[randomIndex(group.length)])
-    while (characters.length < 20) {
-        characters.push(alphabet[randomIndex(alphabet.length)])
-    }
-    for (let index = characters.length - 1; index > 0; index -= 1) {
-        const swapIndex = randomIndex(index + 1)
-        const character = characters[index]
-        characters[index] = characters[swapIndex]
-        characters[swapIndex] = character
-    }
-    return characters.join('')
-}
-
 function Field({label, children, className = ''}: {
     label: string
     children: ReactNode
@@ -120,9 +91,7 @@ export function AdminUserCreate() {
     const router = useRouter()
     const [form, setForm] = useState<UserForm>(INITIAL_FORM)
     const [formError, setFormError] = useState('')
-    const [createdCredentials, setCreatedCredentials] = useState<{email: string; password: string} | null>(null)
-    const [copyError, setCopyError] = useState('')
-    const [passwordCopied, setPasswordCopied] = useState(false)
+    const [createdEmail, setCreatedEmail] = useState<string | null>(null)
     const [isSaving, setIsSaving] = useState(false)
     const [specialties, setSpecialties] = useState<AdminSpecialty[]>([])
     const specialtyOptions = specialties.map((specialty) => ({
@@ -164,29 +133,16 @@ export function AdminUserCreate() {
         setForm((current) => ({...current, [key]: value}))
     }
 
-    async function copyInitialPassword() {
-        if (!createdCredentials) return
-        setCopyError('')
-        try {
-            await navigator.clipboard.writeText(createdCredentials.password)
-            setPasswordCopied(true)
-        } catch {
-            setCopyError('La copie automatique a échoué. Sélectionnez le mot de passe pour le copier manuellement.')
-        }
-    }
-
     async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault()
-        if (isSaving || createdCredentials) return
+        if (isSaving || createdEmail) return
         setIsSaving(true)
         setFormError('')
-        const initialPassword = generateInitialPassword()
 
         const common = {
             nom: form.nom.trim(),
             prenom: form.prenom.trim(),
             email: form.email.trim(),
-            motDePasse: initialPassword,
             telephone: form.telephone.trim(),
             genre: form.genre,
             adresse: form.adresse.trim(),
@@ -211,8 +167,8 @@ export function AdminUserCreate() {
 
         try {
             await createAdminUser(input)
-            setCreatedCredentials({email: common.email, password: initialPassword})
-            showSuccessToast('Utilisateur créé. Copiez son mot de passe initial avant de quitter cette page.')
+            setCreatedEmail(common.email)
+            showSuccessToast('Compte créé en attente d’activation. Un lien sera envoyé par e-mail.')
         } catch (error) {
             setFormError(error instanceof AdminUserApiError
                 ? error.message
@@ -225,7 +181,7 @@ export function AdminUserCreate() {
     return (
         <div className="mx-auto max-w-4xl space-y-6">
             <div>
-                {!createdCredentials && (
+                {!createdEmail && (
                     <Link
                         href="/admin/utilisateurs"
                         className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-[#0e8b8c] hover:underline"
@@ -240,39 +196,17 @@ export function AdminUserCreate() {
                 </p>
             </div>
 
-            {createdCredentials ? (
+            {createdEmail ? (
                 <section className="space-y-5 rounded-2xl border border-[#b8e3d2] bg-white p-5 shadow-[0_4px_18px_rgba(30,76,95,0.03)] sm:p-7" aria-labelledby="created-user-title">
                     <div>
-                        <h2 id="created-user-title" className="text-lg font-bold text-[#183b50]">Utilisateur créé avec succès</h2>
+                        <h2 id="created-user-title" className="text-lg font-bold text-[#183b50]">Compte créé, activation en attente</h2>
                         <p className="mt-1 text-sm text-[#78909c]">
-                            Transmettez ces identifiants à l’utilisateur par un canal sûr. Le mot de passe ne sera plus affiché après avoir quitté cette page.
+                            Un lien sécurisé a été envoyé à cette adresse. L’utilisateur devra choisir son mot de passe pour activer son compte sous 24 heures.
                         </p>
                     </div>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <Field label="Adresse e-mail">
-                            <input readOnly value={createdCredentials.email} className={fieldClass}/>
-                        </Field>
-                        <Field label="Mot de passe initial">
-                            <div className="flex gap-2">
-                                <input
-                                    readOnly
-                                    value={createdCredentials.password}
-                                    onFocus={(event) => event.currentTarget.select()}
-                                    autoComplete="off"
-                                    className={fieldClass}
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => void copyInitialPassword()}
-                                    className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-[#dce7e9] px-3 text-sm font-semibold text-[#55717e] transition hover:bg-[#f7fafa]"
-                                >
-                                    {passwordCopied ? <Check size={16}/> : <Copy size={16}/>}
-                                    {passwordCopied ? 'Copié' : 'Copier'}
-                                </button>
-                            </div>
-                            {copyError && <span role="alert" className="mt-1 block text-xs text-red-700">{copyError}</span>}
-                        </Field>
-                    </div>
+                    <Field label="Adresse e-mail">
+                        <input readOnly value={createdEmail} className={fieldClass}/>
+                    </Field>
                     <div className="flex justify-end border-t border-[#edf2f2] pt-5">
                         <button
                             type="button"
@@ -321,7 +255,7 @@ export function AdminUserCreate() {
                 <section className="space-y-4 border-t border-[#edf2f2] pt-5">
                     <h2 className="text-sm font-bold text-[#183b50]">Accès et rôle</h2>
                     <p role="note" className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-                        Un mot de passe initial unique sera généré automatiquement. Il s’affichera après la création pour que vous puissiez le copier et le transmettre à l’utilisateur.
+                        Le compte restera inactif jusqu’à ce que l’utilisateur définisse son mot de passe via le lien d’activation envoyé par e-mail (valable 24 heures).
                     </p>
                     <div className="grid gap-4 sm:grid-cols-2">
                         <Field label="Rôle">

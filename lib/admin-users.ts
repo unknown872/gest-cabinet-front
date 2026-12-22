@@ -9,6 +9,7 @@ export type AdminUser = {
     email: string
     telephone: string
     actif: boolean
+    activationPending: boolean
     role: UserRole
 }
 
@@ -24,7 +25,6 @@ type CreateAdminUserBase = {
     nom: string
     prenom: string
     email: string
-    motDePasse: string
     telephone: string
     genre: 'MASCULIN' | 'FEMININ'
     adresse: string
@@ -87,6 +87,7 @@ function parseAdminUser(value: unknown): AdminUser {
         || typeof value.email !== 'string'
         || typeof value.telephone !== 'string'
         || typeof value.actif !== 'boolean'
+        || (value.activationPending !== undefined && typeof value.activationPending !== 'boolean')
         || !role
     ) {
         throw new AdminUserApiError('La réponse du serveur est invalide.')
@@ -100,6 +101,7 @@ function parseAdminUser(value: unknown): AdminUser {
         email: value.email,
         telephone: value.telephone,
         actif: value.actif,
+        activationPending: value.activationPending === true,
         role,
     }
 }
