@@ -24,6 +24,7 @@ import type {AuthenticatedUser, UserRole} from '@/lib/auth'
 import {DashboardLayout, PermissionAction} from '@/components/dashboard-layout'
 import {Skeleton} from '@/components/ui/skeleton'
 import {DoctorDashboard} from '@/components/doctor-dashboard'
+import {AdminOverviewDashboard} from '@/components/admin-overview-dashboard'
 import {roleData, type DashboardPermission} from '@/lib/permissions'
 import {ApiError} from '@/lib/availability'
 import {listMyAppointments, type PatientAppointment} from '@/lib/appointments-patient'
@@ -863,99 +864,6 @@ function AppointmentRow({appointment}: {appointment: Appointment}) {
     )
 }
 
-function AdminDashboard() {
-    const consultationsByDoctor = [
-        {name: 'Dr. Aminata Diallo', count: '124', percentage: 100},
-        {name: 'Dr. Alassane Kanté', count: '98', percentage: 79},
-        {name: 'Dr. Sara Diop', count: '45', percentage: 36},
-        {name: 'Dr. Rokhya Fall', count: '30', percentage: 24},
-        {name: 'Dr. Pape Sarr', count: '15', percentage: 12},
-    ]
-    const recentActivity = [
-        {name: 'Marie Dupont (Secrétaire)', action: 'Création de compte patient pour Chantal Gauthier.', time: 'Il y a 10m'},
-        {name: 'Dr. Aminata Diallo', action: 'Validation de la prescription pour Thomas Laurent.', time: 'Il y a 45m'},
-        {name: 'Marie Dupont (Secrétaire)', action: 'Modification de la date du rdv de Lucas Mercier.', time: 'Il y a 2h'},
-        {name: 'Système MédiCab', action: 'Sauvegarde automatique quotidienne effectuée avec succès.', time: 'Hier, 23:30'},
-    ]
-
-    return (
-        <>
-            <Intro role="admin"/>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <Stat label="Patients enregistrés" value="1 247" note="+24 ce mois-ci"/>
-                <Stat label="Nouveaux ce mois" value="38" note="Objectif : 40" tone="blue"/>
-                <Stat label="Consultations ce mois" value="312" note="Stable vs Fév"/>
-                <Stat label="Taux d'absence" value="4.2 %" note="-0.8 % vs l’an dernier" tone="orange"/>
-            </div>
-
-            <div className="mt-5 grid gap-5 xl:grid-cols-[.9fr_1.1fr]">
-                <Card>
-                    <SectionTitle role="admin" title="Consultations par médecin"/>
-                    <div className="space-y-4">
-                        {consultationsByDoctor.map(({name, count, percentage}) => (
-                            <div key={name}>
-                                <div className="mb-1 flex justify-between text-sm">
-                                    <span className="text-[#536f7b]">{name}</span>
-                                    <span className="font-bold text-[#23465b]">{count}</span>
-                                </div>
-                                <div className="h-2 rounded-full bg-[#edf4f3]">
-                                    <div
-                                        className="h-2 rounded-full bg-[#0e8b8c]"
-                                        style={{width: `${percentage}%`}}
-                                    />
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </Card>
-
-                <Card>
-                    <SectionTitle
-                        role="admin"
-                        permission="audit.read"
-                        title="Activité récente du cabinet"
-                        action="Voir le journal"
-                    />
-                    <div className="space-y-4">
-                        {recentActivity.map(({name, action, time}) => (
-                            <div key={action} className="flex gap-3">
-                                <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#0e8b8c]"/>
-                                <div>
-                                    <div className="flex flex-wrap gap-2 text-sm">
-                                        <span className="font-semibold text-[#23465b]">{name}</span>
-                                        <span className="text-xs text-[#9aadb3]">{time}</span>
-                                    </div>
-                                    <p className="mt-1 text-xs leading-5 text-[#78909c]">{action}</p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </Card>
-            </div>
-
-            <Card className="mt-5">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <p className="text-sm font-semibold text-[#23465b]">
-                            Suivi des impayés : 480 000 FCFA en attente de règlement
-                        </p>
-                        <p className="mt-1 text-xs text-[#81979f]">
-                            Concerne 8 dossiers distincts de tiers payant mutuelle à relancer.
-                        </p>
-                    </div>
-                    <PermissionAction
-                        role="admin"
-                        permission="invoices.manage"
-                        className="rounded-xl bg-[#0e8b8c] px-4 py-2.5 text-sm font-semibold text-white"
-                    >
-                        Relancer les mutuelles
-                    </PermissionAction>
-                </div>
-            </Card>
-        </>
-    )
-}
-
 function Intro({role, user}: {role: UserRole; user?: AuthenticatedUser | null}) {
     const welcome = user?.nom ? `Bienvenue ${user.nom} • ` : ''
 
@@ -976,7 +884,7 @@ function DashboardContent({role, user}: {role: UserRole; user: AuthenticatedUser
         case 'secretariat':
             return <SecretariatDashboard user={user}/>
         case 'admin':
-            return <AdminDashboard/>
+            return <AdminOverviewDashboard user={user}/>
     }
 }
 
