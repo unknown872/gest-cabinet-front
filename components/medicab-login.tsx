@@ -1,24 +1,31 @@
 'use client'
 
-import {useState} from 'react'
+import {useCallback, useState} from 'react'
 import {useRouter} from 'next/navigation'
 import {Eye, EyeOff, ShieldCheck} from 'lucide-react'
 import {getRoleRoute, getSafeReturnTo, loginUser} from '@/lib/auth'
 import {MedicabBrand} from '@/components/medicab-brand'
+import {GoogleSignIn} from '@/components/google-sign-in'
 
-function Brand() {
+function Brand({light = false}: {light?: boolean}) {
     return (
-        <MedicabBrand className="h-20 w-auto"/>
+        <MedicabBrand className={`h-20 w-auto ${light ? 'brightness-0 invert' : ''}`}/>
     )
 }
 
-export function MedicabLogin({registrationSuccess, returnTo}: {registrationSuccess: boolean; returnTo?: string}) {
+export function MedicabLogin({registrationSuccess, returnTo, googleClientId}: {registrationSuccess: boolean; returnTo?: string; googleClientId: string}) {
     const router = useRouter()
     const [showPassword, setShowPassword] = useState(false)
     const [email, setEmail] = useState('')
     const [password, setPassword] = useState('')
     const [error, setError] = useState('')
     const [isSubmitting, setIsSubmitting] = useState(false)
+    const [googleProfileRequired, setGoogleProfileRequired] = useState(false)
+
+    const handleGoogleAuthenticated = useCallback((user: {role: 'patient' | 'medecin' | 'secretariat' | 'admin'}) => {
+        router.replace(getSafeReturnTo(returnTo) ?? getRoleRoute(user.role))
+        router.refresh()
+    }, [router, returnTo])
 
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault()
@@ -51,22 +58,22 @@ export function MedicabLogin({registrationSuccess, returnTo}: {registrationSucce
     return (
         <main className="min-h-screen bg-[#f8fbfc]">
             <div className="flex min-h-screen">
-                <aside className="relative hidden min-h-screen overflow-hidden bg-[#eaf8f7] lg:flex lg:w-[43%] lg:flex-col lg:justify-between lg:p-14">
-                    <div className="absolute -right-24 top-20 h-72 w-72 rounded-full bg-[#d3f1ef] opacity-70"/>
-                    <div className="absolute -bottom-20 -left-24 h-80 w-80 rounded-full border-[42px] border-[#d9f3f1] opacity-80"/>
-                    <div className="relative z-10 flex justify-center items-center"><Brand/></div>
+                <aside className="relative isolate hidden min-h-screen overflow-hidden bg-gradient-to-br from-[#073e50] via-[#0a7778] to-[#12a6a0] lg:flex lg:w-[43%] lg:flex-col lg:justify-between lg:p-14">
+                    <div className="absolute -right-14 -top-32 h-80 w-80 rounded-full border border-white/15"/>
+                    <div className="absolute bottom-[-110px] right-[22%] h-48 w-48 rounded-full bg-[#b4f0dc]/10 blur-2xl"/>
+                    <div className="relative z-10 flex justify-center items-center"><Brand light/></div>
                     <div className="relative z-10 max-w-md pb-8">
-                        <div className="mb-7 flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-[#0e8b8c] shadow-sm">
+                        <div className="mb-7 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-white shadow-sm">
                             <ShieldCheck size={28} strokeWidth={1.7}/>
                         </div>
-                        <h2 className="max-w-sm text-4xl font-semibold leading-[1.12] tracking-[-0.05em] text-[#123a53]">
+                        <h2 className="max-w-sm text-4xl font-semibold leading-[1.12] tracking-[-0.05em] text-white">
                             La gestion simplifiée de votre cabinet
                         </h2>
-                        <p className="mt-5 text-[15px] leading-7 text-[#5a7885]">
+                        <p className="mt-5 text-[15px] leading-7 text-white/75">
                             Gagnez du temps au quotidien pour vous concentrer sur la santé de vos patients. Un espace dédié pour les médecins, secrétaires, patients et administrateurs.
                         </p>
                     </div>
-                    <p className="relative z-10 text-xs text-[#78919d]">© 2026 MédiCab. Tous droits réservés.</p>
+                    <p className="relative z-10 text-xs text-white/60">© 2026 MédiCab. Tous droits réservés.</p>
                 </aside>
                 <section className="flex flex-1 items-center justify-center px-6 py-12">
                     <div className="w-full max-w-[430px]">
@@ -86,7 +93,7 @@ export function MedicabLogin({registrationSuccess, returnTo}: {registrationSucce
                                 {error}
                             </p>
                         )}
-                        <form className="space-y-5" onSubmit={handleSubmit}>
+                        {!googleProfileRequired && <form className="space-y-5" onSubmit={handleSubmit}>
                             <label className="block space-y-2">
                                 <span className="text-sm font-medium text-[#24445a]">Identifiant ou e-mail</span>
                                 <input
@@ -127,14 +134,16 @@ export function MedicabLogin({registrationSuccess, returnTo}: {registrationSucce
                             <button
                                 type="submit"
                                 disabled={isSubmitting}
-                                className="flex h-12 w-full items-center justify-center rounded-xl bg-[#0e8b8c] text-sm font-semibold text-white shadow-[0_8px_20px_rgba(14,139,140,0.18)] transition hover:bg-[#0a7778] disabled:cursor-not-allowed disabled:opacity-70"
+                                className="flex h-12 w-full items-center justify-center rounded-xl bg-gradient-to-br from-[#073e50] via-[#0a7778] to-[#12a6a0] text-sm font-semibold text-white shadow-[0_8px_20px_rgba(14,139,140,0.18)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-70"
                             >
                                 {isSubmitting ? 'Connexion...' : 'Se connecter'}
                             </button>
-                        </form>
-                        <p className="mt-8 text-center text-sm text-[#718894]">
+                        </form>}
+                        <GoogleSignIn clientId={googleClientId} onAuthenticated={handleGoogleAuthenticated}
+                                      onProfileRequiredChange={setGoogleProfileRequired}/>
+                        {!googleProfileRequired && <p className="mt-8 text-center text-sm text-[#718894]">
                             Pas encore de compte ? <a href="/inscription" className="font-semibold text-[#0e8b8c] hover:underline">Créer un compte</a>
-                        </p>
+                        </p>}
                     </div>
                 </section>
             </div>
