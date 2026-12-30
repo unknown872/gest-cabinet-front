@@ -6,5 +6,6 @@ type LoginPageProps = {
 
 export default async function LoginPage({searchParams}: LoginPageProps) {
     const {inscription, returnTo} = await searchParams
-    return <MedicabLogin registrationSuccess={inscription === 'success'} returnTo={returnTo}/>
+    return <MedicabLogin registrationSuccess={inscription === 'success'} returnTo={returnTo}
+                         googleClientId={process.env.GOOGLE_CLIENT_ID ?? ''}/>
 }

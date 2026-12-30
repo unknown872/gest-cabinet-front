@@ -1,10 +1,11 @@
 'use client'
 
-import {useState} from 'react'
+import {useCallback, useState} from 'react'
 import {useRouter} from 'next/navigation'
 import {ArrowLeft, ArrowRight, Eye, EyeOff, ShieldCheck} from 'lucide-react'
-import {registerUser, type RegisterPayload} from '@/lib/auth'
+import {getRoleRoute, registerUser, type RegisterPayload} from '@/lib/auth'
 import {MedicabBrand} from '@/components/medicab-brand'
+import {GoogleSignIn} from '@/components/google-sign-in'
 
 const steps = ['Personnel', 'Identifiants', 'Confirmation']
 
@@ -32,8 +33,8 @@ const initialProfile: Profile = {
     confirmPassword: '',
 }
 
-function Brand() {
-    return <MedicabBrand className="h-20 w-auto"/>
+function Brand({light = false}: {light?: boolean}) {
+    return <MedicabBrand className={`h-20 w-auto ${light ? 'brightness-0 invert' : ''}`}/>
 }
 
 function Progress({current}: { current: number }) {
@@ -45,14 +46,14 @@ function Progress({current}: { current: number }) {
                     <div key={step} className="flex items-center">
                         <div className="flex flex-col items-center gap-2">
                             <div
-                                className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold transition-colors ${active ? 'bg-[#0e8b8c] text-white' : 'bg-[#e8eff2] text-[#80929e]'}`}>
+                                className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold transition-colors ${active ? 'bg-gradient-to-br from-[#073e50] via-[#0a7778] to-[#12a6a0] text-white' : 'bg-[#e8eff2] text-[#80929e]'}`}>
                                 {index + 1}
                             </div>
                             <span
                                 className={`text-[11px] font-medium ${active ? 'text-[#0e8b8c]' : 'text-[#94a4ad]'}`}>{step}</span>
                         </div>
                         {index < steps.length - 1 && <div
-                            className={`mb-5 h-px w-16 sm:w-24 ${index < current ? 'bg-[#0e8b8c]' : 'bg-[#dce6ea]'}`}/>}
+                            className={`mb-5 h-px w-16 sm:w-24 ${index < current ? 'bg-gradient-to-r from-[#073e50] via-[#0a7778] to-[#12a6a0]' : 'bg-[#dce6ea]'}`}/>}
                     </div>
                 )
             })}
@@ -100,30 +101,35 @@ function PasswordField({label, value, onChange}: { label: string; value: string;
 function SidePanel({screen}: { screen: 'signup' | 'login' }) {
     return (
         <aside
-            className="signup-layout__aside relative hidden min-h-screen overflow-hidden bg-[#eaf8f7] lg:flex lg:w-[43%] lg:flex-col lg:justify-between lg:p-14">
-            <div className="absolute -right-24 top-20 h-72 w-72 rounded-full bg-[#d3f1ef] opacity-70"/>
+            className="signup-layout__aside relative hidden min-h-screen overflow-hidden bg-gradient-to-br from-[#073e50] via-[#0a7778] to-[#12a6a0] lg:flex lg:w-[43%] lg:flex-col lg:justify-between lg:p-14">
+            <div className="absolute -right-14 -top-32 h-80 w-80 rounded-full border border-white/15"/>
             <div
-                className="absolute -bottom-20 -left-24 h-80 w-80 rounded-full border-[42px] border-[#d9f3f1] opacity-80"/>
-            <div className="relative z-10 flex justify-center items-center"><Brand/></div>
+                className="absolute bottom-[-110px] right-[22%] h-48 w-48 rounded-full bg-[#b4f0dc]/10 blur-2xl"/>
+            <div className="relative z-10 flex justify-center items-center"><Brand light/></div>
             <div className="relative z-10 max-w-md pb-8">
                 <div
-                    className="mb-7 flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-[#0e8b8c] shadow-sm">
+                    className="mb-7 flex h-14 w-14 items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-white shadow-sm">
                     <ShieldCheck size={28} strokeWidth={1.7}/></div>
-                <h2 className="max-w-sm text-4xl font-semibold leading-[1.12] tracking-[-0.05em] text-[#123a53]">{screen === 'signup' ? 'La santé à portée de main' : 'La gestion simplifiée de votre cabinet'}</h2>
-                <p className="mt-5 text-[15px] leading-7 text-[#5a7885]">{screen === 'signup' ? 'Rejoignez MédiCab en quelques clics. Créez votre espace personnel pour suivre vos dossiers de soins, consulter vos ordonnances et rester en contact permanent avec votre équipe médicale.' : 'Gagnez du temps au quotidien pour vous concentrer sur la santé de vos patients. Un espace dédié pour les médecins, secrétaires, patients et administrateurs.'}</p>
+                <h2 className="max-w-sm text-4xl font-semibold leading-[1.12] tracking-[-0.05em] text-white">{screen === 'signup' ? 'La santé à portée de main' : 'La gestion simplifiée de votre cabinet'}</h2>
+                <p className="mt-5 text-[15px] leading-7 text-white/75">{screen === 'signup' ? 'Rejoignez MédiCab en quelques clics. Créez votre espace personnel pour suivre vos dossiers de soins, consulter vos ordonnances et rester en contact permanent avec votre équipe médicale.' : 'Gagnez du temps au quotidien pour vous concentrer sur la santé de vos patients. Un espace dédié pour les médecins, secrétaires, patients et administrateurs.'}</p>
             </div>
-            <p className="relative z-10 text-xs text-[#78919d]">© 2026 MédiCab. Tous droits réservés.</p>
+            <p className="relative z-10 text-xs text-white/60">© 2026 MédiCab. Tous droits réservés.</p>
         </aside>
     )
 }
 
-export function MedicabOnboarding() {
+export function MedicabOnboarding({googleClientId}: {googleClientId: string}) {
     const router = useRouter()
     const [step, setStep] = useState(0)
     const [profile, setProfile] = useState(initialProfile)
     const [error, setError] = useState('')
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [acceptedTerms, setAcceptedTerms] = useState(false)
+    const [googleProfileRequired, setGoogleProfileRequired] = useState(false)
+    const handleGoogleAuthenticated = useCallback((user: {role: 'patient' | 'medecin' | 'secretariat' | 'admin'}) => {
+        router.replace(getRoleRoute(user.role))
+        router.refresh()
+    }, [router])
     const update = (key: keyof Profile) => (value: string) => setProfile((current) => ({...current, [key]: value}))
 
     const goNext = () => {
@@ -196,6 +202,7 @@ export function MedicabOnboarding() {
             <section className="signup-layout__form flex flex-1 items-center justify-center px-6 py-10">
                 <div className="w-full max-w-[520px]">
                     <div className="mb-10 lg:hidden flex justify-center items-center"><Brand/></div>
+                    {!googleProfileRequired && <>
                     <Progress current={step}/>{step === 0 && <div>
                     <div className="mb-8"><h1
                         className="text-3xl font-semibold tracking-[-0.04em] text-[#123a53]">Informations
@@ -264,14 +271,17 @@ export function MedicabOnboarding() {
                         générales d&apos;utilisation</label></div>}
                     {error && <p role="alert" className="mt-5 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
                     <div className="mt-9 flex gap-3">{step > 0 && <button onClick={goBack}
-                                                                          className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-[#d8e3e8] text-sm font-semibold text-[#426274] hover:bg-white">
+                                                                          className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-[#073e50] via-[#0a7778] to-[#12a6a0] text-sm font-semibold text-white shadow-[0_8px_20px_rgba(14,139,140,0.18)] transition hover:brightness-110">
                         <ArrowLeft size={16}/>Précédent</button>}
                         <button onClick={step === 2 ? register : goNext} disabled={isSubmitting}
-                                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-[#0e8b8c] text-sm font-semibold text-white shadow-[0_8px_20px_rgba(14,139,140,0.18)] hover:bg-[#0a7778] disabled:cursor-not-allowed disabled:opacity-60">{isSubmitting ? 'Envoi en cours…' : step === 2 ? 'Envoyer le lien de confirmation' : 'Suivant'}{step < 2 &&
+                                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-[#073e50] via-[#0a7778] to-[#12a6a0] text-sm font-semibold text-white shadow-[0_8px_20px_rgba(14,139,140,0.18)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60">{isSubmitting ? 'Envoi en cours…' : step === 2 ? 'Envoyer le lien de confirmation' : 'Suivant'}{step < 2 &&
                             <ArrowRight size={16}/>}</button>
                     </div>
-                    <p className="mt-8 text-center text-sm text-[#718894]">Déjà inscrit ? <a
-                        href="/connexion" className="font-semibold text-[#0e8b8c] hover:underline">Se connecter</a></p>
+                    </>}
+                    <GoogleSignIn clientId={googleClientId} onAuthenticated={handleGoogleAuthenticated}
+                                  onProfileRequiredChange={setGoogleProfileRequired}/>
+                    {!googleProfileRequired && <p className="mt-1 text-center text-sm text-[#718894]">Déjà inscrit ? <a
+                        href="/connexion" className="font-semibold text-[#0e8b8c] hover:underline">Se connecter</a></p>}
                 </div>
             </section>
         </div>
