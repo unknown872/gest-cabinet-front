@@ -44,7 +44,7 @@ const EMPTY_FORM: ProfileForm = {
 
 const fieldClass = 'w-full rounded-xl border border-[#dce7e9] bg-white px-3.5 py-2.5 text-sm text-[#183b50] outline-none transition focus:border-[#0e8b8c] focus:ring-2 focus:ring-[#0e8b8c]/15'
 
-const specialtySelectStyles: StylesConfig<SpecialtyOption, true> = {
+const specialtySelectStyles: StylesConfig<SpecialtyOption, false> = {
     control: (base, state) => ({
         ...base,
         minHeight: 42,
@@ -324,6 +324,19 @@ export function ProfileSettings({role}: {role: UserRole}) {
 
                             {role === 'medecin' && (
                                 <>
+                                    <Field label="Spécialités" className="sm:col-span-2">
+                                        <Select<SpecialtyOption, false>
+                                            inputId="profile-doctor-specialties"
+                                            aria-label="Rechercher et sélectionner des spécialités"
+                                            isSearchable
+                                            options={specialtyOptions}
+                                            value={specialtyOptions.find((option) => form.specialiteIds.includes(option.value)) ?? null}
+                                            onChange={(selected) => setFormField('specialiteIds', selected ? [selected.value] : [])}
+                                            placeholder="Rechercher ou sélectionner des spécialités…"
+                                            noOptionsMessage={() => 'Aucune spécialité trouvée'}
+                                            styles={specialtySelectStyles}
+                                        />
+                                    </Field>
                                     <div className="sm:col-span-2">
                                         <span className="mb-1.5 block text-xs font-semibold text-[#55717e]">Signature numérique</span>
                                         <DoctorSignatureField
@@ -333,21 +346,6 @@ export function ProfileSettings({role}: {role: UserRole}) {
                                             disabled={isSaving}
                                         />
                                     </div>
-                                    <Field label="Spécialités" className="sm:col-span-2">
-                                        <Select<SpecialtyOption, true>
-                                            inputId="profile-doctor-specialties"
-                                            aria-label="Rechercher et sélectionner des spécialités"
-                                            isMulti
-                                            isSearchable
-                                            closeMenuOnSelect={false}
-                                            options={specialtyOptions}
-                                            value={specialtyOptions.filter((option) => form.specialiteIds.includes(option.value))}
-                                            onChange={(selected) => setFormField('specialiteIds', selected.map((option) => option.value))}
-                                            placeholder="Rechercher ou sélectionner des spécialités…"
-                                            noOptionsMessage={() => 'Aucune spécialité trouvée'}
-                                            styles={specialtySelectStyles}
-                                        />
-                                    </Field>
                                 </>
                             )}
                         </div>

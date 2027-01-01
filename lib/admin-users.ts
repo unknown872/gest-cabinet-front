@@ -40,7 +40,10 @@ export type CreateAdminUserInput = CreateAdminUserBase & (
 export type AdminSpecialty = {
     id: number
     libelle: string
+    description: string | null
 }
+
+export type AdminSpecialtyInput = Pick<AdminSpecialty, 'libelle' | 'description'>
 
 export type UpdateAdminUserInput = {
     nom: string
@@ -173,14 +176,41 @@ export async function listAdminUsers(signal?: AbortSignal): Promise<AdminUser[]>
 }
 
 export async function listAdminSpecialties(signal?: AbortSignal): Promise<AdminSpecialty[]> {
-    const body = await request('/api/backend/specialites/options', {signal})
+    const body = await request('/api/backend/specialites', {signal})
     if (!Array.isArray(body)) throw new AdminUserApiError('La liste des spécialités est invalide.')
     return body.map((item) => {
-        if (!isRecord(item) || typeof item.id !== 'number' || typeof item.libelle !== 'string') {
+        if (!isRecord(item) || typeof item.id !== 'number' || typeof item.libelle !== 'string'
+            || (item.description != null && typeof item.description !== 'string')) {
             throw new AdminUserApiError('La liste des spécialités est invalide.')
         }
-        return {id: item.id, libelle: item.libelle}
+        return {id: item.id, libelle: item.libelle, description: typeof item.description === 'string' ? item.description : null}
     })
+}
+
+function parseAdminSpecialty(value: unknown): AdminSpecialty {
+    if (!isRecord(value) || typeof value.id !== 'number' || typeof value.libelle !== 'string'
+        || (value.description != null && typeof value.description !== 'string')) {
+        throw new AdminUserApiError('La réponse de la spécialité est invalide.')
+    }
+    return {id: value.id, libelle: value.libelle, description: typeof value.description === 'string' ? value.description : null}
+}
+
+export async function createAdminSpecialty(input: AdminSpecialtyInput): Promise<AdminSpecialty> {
+    return parseAdminSpecialty(await request('/api/backend/specialites', {
+        method: 'POST',
+        body: JSON.stringify(input),
+    }))
+}
+
+export async function updateAdminSpecialty(id: number, input: AdminSpecialtyInput): Promise<AdminSpecialty> {
+    return parseAdminSpecialty(await request(`/api/backend/specialites/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(input),
+    }))
+}
+
+export async function deleteAdminSpecialty(id: number): Promise<void> {
+    await request(`/api/backend/specialites/${id}`, {method: 'DELETE'})
 }
 
 export async function createAdminUser(input: CreateAdminUserInput): Promise<AdminUser> {

@@ -52,7 +52,7 @@ const ROLE_OPTIONS: {value: CreateAdminUserInput['role']; label: string}[] = [
     {value: 'SECRETAIRE', label: 'Secrétaire'},
 ]
 
-const specialtySelectStyles: StylesConfig<SpecialtyOption, true> = {
+const specialtySelectStyles: StylesConfig<SpecialtyOption, false> = {
     control: (base, state) => ({
         ...base,
         minHeight: 42,
@@ -273,18 +273,13 @@ export function AdminUserCreate() {
                         {form.role === 'MEDECIN' && (
                             <>
                                 <Field label="Spécialités" className="sm:col-span-2">
-                                    <Select<SpecialtyOption, true>
+                                    <Select<SpecialtyOption, false>
                                         inputId="admin-doctor-specialties"
                                         aria-label="Rechercher et sélectionner des spécialités"
-                                        isMulti
                                         isSearchable
-                                        closeMenuOnSelect={false}
                                         options={specialtyOptions}
-                                        value={specialtyOptions.filter((option) => form.specialiteIds.includes(option.value))}
-                                        onChange={(selected) => setFormField(
-                                            'specialiteIds',
-                                            selected.map((option) => option.value),
-                                        )}
+                                        value={specialtyOptions.find((option) => form.specialiteIds.includes(option.value)) ?? null}
+                                        onChange={(selected) => setFormField('specialiteIds', selected ? [selected.value] : [])}
                                         isDisabled={isLoadingSpecialties || Boolean(specialtiesError)}
                                         isLoading={isLoadingSpecialties}
                                         placeholder="Rechercher ou sélectionner des spécialités…"
@@ -296,7 +291,7 @@ export function AdminUserCreate() {
                                     <span className="mt-1 block text-xs text-[#8299a1]">
                                         {specialtiesError
                                             ? <span id="create-specialties-error" className="text-red-700">{specialtiesError}</span>
-                                            : 'Saisissez quelques lettres pour filtrer les spécialités, puis sélectionnez-en une ou plusieurs.'}
+                                            : 'Saisissez quelques lettres pour filtrer les spécialités, puis sélectionnez-en une.'}
                                     </span>
                                     {specialtiesError && (
                                         <button
