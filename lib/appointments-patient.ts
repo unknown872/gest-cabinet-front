@@ -3,7 +3,6 @@ import {unwrapApiResponse} from '@/lib/api-response'
 
 export type DoctorSpecialite = {
     id: number
-    code: string | null
     libelle: string | null
     description: string | null
 }
@@ -85,7 +84,6 @@ function isDoctor(value: unknown): value is Doctor {
         || (Array.isArray(value.specialites) && value.specialites.every((specialty) =>
             isRecord(specialty)
             && typeof specialty.id === 'number'
-            && (typeof specialty.code === 'string' || specialty.code === null)
             && (typeof specialty.libelle === 'string' || specialty.libelle === null)
             && (typeof specialty.description === 'string' || specialty.description === null),
         ))
@@ -181,8 +179,8 @@ async function readResponseObject<T>(
  * GET /api/backend/medecins
  * Récupère la liste des médecins du cabinet avec leurs spécialités et disponibilités déclarées.
  */
-export async function listDoctors(): Promise<Doctor[]> {
-    const response = await request('/api/backend/medecins')
+export async function listDoctors(signal?: AbortSignal): Promise<Doctor[]> {
+    const response = await request('/api/backend/medecins', {signal})
     return readResponseList(response, isDoctor, 'la liste des médecins')
 }
 

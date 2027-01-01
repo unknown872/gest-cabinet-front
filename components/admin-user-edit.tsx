@@ -51,7 +51,7 @@ const ROLE_LABELS = {
     secretariat: 'Secrétaire',
 } as const
 
-const specialtySelectStyles: StylesConfig<SpecialtyOption, true> = {
+const specialtySelectStyles: StylesConfig<SpecialtyOption, false> = {
     control: (base, state) => ({
         ...base,
         minHeight: 42,
@@ -336,21 +336,16 @@ export function AdminUserEdit({userId}: {userId: number}) {
 
                             {user.role === 'medecin' && (
                                 <Field label="Spécialités" className="sm:col-span-2">
-                                    <Select<SpecialtyOption, true>
+                                    <Select<SpecialtyOption, false>
                                         inputId="admin-edit-doctor-specialties"
                                         aria-label="Rechercher et sélectionner des spécialités"
-                                        isMulti
                                         isSearchable
-                                        closeMenuOnSelect={false}
                                         options={specialtyOptions}
-                                        value={specialtyOptions.filter((option) =>
+                                        value={specialtyOptions.find((option) =>
                                             form.specialiteIds.includes(option.value),
-                                        )}
+                                        ) ?? null}
                                         onChange={(selected) =>
-                                            setFormField(
-                                                'specialiteIds',
-                                                selected.map((option) => option.value),
-                                            )
+                                            setFormField('specialiteIds', selected ? [selected.value] : [])
                                         }
                                         placeholder="Rechercher ou sélectionner des spécialités…"
                                         noOptionsMessage={() => 'Aucune spécialité trouvée'}

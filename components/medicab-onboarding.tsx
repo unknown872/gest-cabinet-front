@@ -6,6 +6,7 @@ import {ArrowLeft, ArrowRight, Eye, EyeOff, ShieldCheck} from 'lucide-react'
 import {getRoleRoute, registerUser, type RegisterPayload} from '@/lib/auth'
 import {MedicabBrand} from '@/components/medicab-brand'
 import {GoogleSignIn} from '@/components/google-sign-in'
+import {Loader} from '@/components/ui/loader'
 
 const steps = ['Personnel', 'Identifiants', 'Confirmation']
 
@@ -126,6 +127,7 @@ export function MedicabOnboarding({googleClientId}: {googleClientId: string}) {
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [acceptedTerms, setAcceptedTerms] = useState(false)
     const [googleProfileRequired, setGoogleProfileRequired] = useState(false)
+    const [googleButtonReady, setGoogleButtonReady] = useState(false)
     const handleGoogleAuthenticated = useCallback((user: {role: 'patient' | 'medecin' | 'secretariat' | 'admin'}) => {
         router.replace(getRoleRoute(user.role))
         router.refresh()
@@ -200,7 +202,8 @@ export function MedicabOnboarding({googleClientId}: {googleClientId: string}) {
         <div className="signup-layout__panels flex min-h-screen">
             <SidePanel screen="signup"/>
             <section className="signup-layout__form flex flex-1 items-center justify-center px-6 py-10">
-                <div className="w-full max-w-[520px]">
+                <div className="relative w-full max-w-[520px]" aria-busy={!googleButtonReady}>
+                    <div className={googleButtonReady ? '' : 'invisible'}>
                     <div className="mb-10 lg:hidden flex justify-center items-center"><Brand/></div>
                     {!googleProfileRequired && <>
                     <Progress current={step}/>{step === 0 && <div>
@@ -279,9 +282,14 @@ export function MedicabOnboarding({googleClientId}: {googleClientId: string}) {
                     </div>
                     </>}
                     <GoogleSignIn clientId={googleClientId} onAuthenticated={handleGoogleAuthenticated}
-                                  onProfileRequiredChange={setGoogleProfileRequired}/>
+                                  onProfileRequiredChange={setGoogleProfileRequired}
+                                  onButtonReadyChange={setGoogleButtonReady}/>
                     {!googleProfileRequired && <p className="mt-1 text-center text-sm text-[#718894]">Déjà inscrit ? <a
                         href="/connexion" className="font-semibold text-[#0e8b8c] hover:underline">Se connecter</a></p>}
+                    </div>
+                    {!googleButtonReady && <div className="absolute inset-0 z-10 flex min-h-[65vh] items-center justify-center bg-[#f8fbfc]">
+                        <Loader label="Chargement de la connexion…" size={38}/>
+                    </div>}
                 </div>
             </section>
         </div>

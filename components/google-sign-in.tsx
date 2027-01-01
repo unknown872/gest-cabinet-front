@@ -51,10 +51,12 @@ export function GoogleSignIn({
     clientId,
     onAuthenticated,
     onProfileRequiredChange,
+    onButtonReadyChange,
 }: {
     clientId: string
     onAuthenticated: (user: AuthenticatedUser) => void
     onProfileRequiredChange?: (required: boolean) => void
+    onButtonReadyChange?: (ready: boolean) => void
 }) {
     const buttonRef = useRef<HTMLDivElement>(null)
     const [scriptReady, setScriptReady] = useState(false)
@@ -114,23 +116,48 @@ export function GoogleSignIn({
         void sendCredential(response.credential)
     }, [sendCredential])
 
-    const initializeGoogleButton = useCallback(() => {
-        if (!scriptReady || !clientId || !buttonRef.current || !window.google) return
-        buttonRef.current.replaceChildren()
+    useEffect(() => {
+        if (profile) return
+        if (!clientId) {
+            onButtonReadyChange?.(true)
+            return
+        }
+        onButtonReadyChange?.(false)
+        if (!scriptReady || !buttonRef.current || !window.google) return
+
+        const container = buttonRef.current
+        container.replaceChildren()
         window.google.accounts.id.initialize({client_id: clientId, callback: onCredential})
-        window.google.accounts.id.renderButton(buttonRef.current, {
+        window.google.accounts.id.renderButton(container, {
             theme: 'outline',
             size: 'large',
-            width: Math.max(buttonRef.current.clientWidth, 260),
+            width: Math.max(container.clientWidth, 260),
             text: 'continue_with',
             shape: 'rectangular',
             logo_alignment: 'left',
         })
-    }, [clientId, onCredential, scriptReady])
 
-    useEffect(() => {
-        initializeGoogleButton()
-    }, [initializeGoogleButton])
+        let frame = 0
+        let ready = false
+        const checkVisibility = () => {
+            if (ready) return
+            const button = container.querySelector('iframe, [role="button"]')
+            const bounds = button?.getBoundingClientRect()
+            if (button && bounds && bounds.width > 0 && bounds.height > 0) {
+                ready = true
+                observer.disconnect()
+                cancelAnimationFrame(frame)
+                frame = requestAnimationFrame(() => onButtonReadyChange?.(true))
+            }
+        }
+        const observer = new MutationObserver(checkVisibility)
+        observer.observe(container, {childList: true, subtree: true, attributes: true})
+        checkVisibility()
+        return () => {
+            observer.disconnect()
+            cancelAnimationFrame(frame)
+        }
+    }, [clientId, onButtonReadyChange, onCredential, profile, scriptReady])
 
     const completeProfile = (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault()
@@ -149,7 +176,10 @@ export function GoogleSignIn({
         <div className="mb-7">
             <Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive"
                     onLoad={() => setScriptReady(true)}
-                    onError={() => setError('Le service Google ne peut pas être chargé pour le moment.')}/>
+                    onError={() => {
+                        setError('Le service Google ne peut pas être chargé pour le moment.')
+                        onButtonReadyChange?.(true)
+                    }}/>
             {profile ? (
                 <form onSubmit={completeProfile} className="space-y-4 rounded-2xl border border-[#dce7eb] bg-white p-5 shadow-sm">
                     <div>
